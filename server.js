@@ -18,7 +18,7 @@ CREATE TABLE IF NOT EXISTS sessions (
 );
 CREATE TABLE IF NOT EXISTS products (
   id TEXT PRIMARY KEY, name TEXT NOT NULL, category TEXT NOT NULL, price INTEGER NOT NULL,
-  image TEXT NOT NULL, gallery TEXT NOT NULL DEFAULT '[]', sizes TEXT NOT NULL DEFAULT '[]',
+  image TEXT NOT NULL, gallery TEXT NOT NULL DEFAULT '[]', sizes TEXT NOT NULL DEFAULT '[]', stock INTEGER NOT NULL DEFAULT 0,
   description TEXT NOT NULL DEFAULT '', shipping TEXT NOT NULL DEFAULT '',
   payment TEXT NOT NULL DEFAULT '', badge TEXT NOT NULL DEFAULT 'NUEVO',
   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -38,11 +38,13 @@ const publicUser = user => ({ id: user.id, name: user.name, email: user.email, r
 const seedOwner = db.prepare('SELECT id FROM users WHERE role = ?').get('organizer');
 if (!seedOwner) {
   const email = process.env.URBANA_OWNER_EMAIL || 'organizador@urbana.co';
-  const password = process.env.URBANA_OWNER_PASSWORD || 'UrbanaAdmin!8x';
+  const password = process.env.URBANA_OWNER_PASSWORD || randomBytes(18).toString('base64url');
   const name = process.env.URBANA_OWNER_NAME || 'Dueño URBANA';
   const { salt, hash } = hashPassword(password);
   db.prepare('INSERT INTO users (id,name,email,salt,password_hash,role) VALUES (?,?,?,?,?,?)')
     .run(randomUUID(), name, email, salt, hash, 'organizer');
+  if (!process.env.URBANA_OWNER_EMAIL) console.log(`Correo inicial del dueño: ${email}`);
+  if (!process.env.URBANA_OWNER_PASSWORD) console.log(`Contraseña inicial del dueño (guárdala ahora): ${password}`);
 }
 
 const initialProducts = [
@@ -52,9 +54,9 @@ const initialProducts = [
   { id:'p4', name:'Abrigo esencial', category:'Prendas', price:459000, image:'https://images.unsplash.com/photo-1539533018447-63fcce2678e3?auto=format&fit=crop&w=900&q=85', badge:'ESENCIAL' }
 ];
 if (db.prepare('SELECT COUNT(*) AS count FROM products').get().count === 0) {
-  const insert = db.prepare(`INSERT INTO products (id,name,category,price,image,gallery,sizes,description,shipping,payment,badge)
-    VALUES (?,?,?,?,?,?,?,?,?,?,?)`);
-  for (const p of initialProducts) insert.run(p.id,p.name,p.category,p.price,p.image,'[]',JSON.stringify(['S','M','L','XL']),
+  const insert = db.prepare(`INSERT INTO products (id,name,category,price,image,gallery,sizes,stock,description,shipping,payment,badge)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`);
+  for (const p of initialProducts) insert.run(p.id,p.name,p.category,p.price,p.image,'[]',JSON.stringify(['S','M','L','XL']),10,
     'Silueta contemporánea, seleccionada para acompañarte todos los días.',
     'Envío nacional. Tiempo estimado de 2 a 5 días hábiles.',
     'Tarjeta débito y crédito, PSE y transferencia.',p.badge);
@@ -66,8 +68,8 @@ const statements = {
   products: db.prepare('SELECT * FROM products ORDER BY created_at DESC, rowid DESC'),
   product: db.prepare('SELECT * FROM products WHERE id = ?'),
   reviews: db.prepare('SELECT r.id,r.name,r.rating,r.text,r.created_at AS date FROM reviews r WHERE r.product_id = ? ORDER BY r.created_at DESC'),
-  insertProduct: db.prepare(`INSERT INTO products (id,name,category,price,image,gallery,sizes,description,shipping,payment,badge)
-    VALUES (?,?,?,?,?,?,?,?,?,?,?)`)
+  insertProduct: db.prepare(`INSERT INTO products (id,name,category,price,image,gallery,sizes,stock,description,shipping,payment,badge)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`)
 };
 function productRow(row) {
   return { ...row, gallery: JSON.parse(row.gallery), sizes: JSON.parse(row.sizes) };
@@ -100,7 +102,8 @@ function login(res, user) {
   const token = randomBytes(32).toString('base64url');
   db.prepare('INSERT INTO sessions (token_hash,user_id,expires_at) VALUES (?,?,?)')
     .run(createHash('sha256').update(token).digest('hex'),user.id,Date.now()+7*24*60*60*1000);
-  return send(res,200,{user:publicUser(user)},{'Set-Cookie':`urbana_session=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=604800`});
+  const secure=process.env.NODE_ENV==='production'?'; Secure':'';
+  return send(res,200,{user:publicUser(user)},{'Set-Cookie':`urbana_session=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=604800${secure}`});
 }
 const equalHex = (a,b) => { const aa=Buffer.from(a,'hex'),bb=Buffer.from(b,'hex');return aa.length===bb.length&&timingSafeEqual(aa,bb); };
 function ownerOnly(user,res) { if (!user || user.role !== 'organizer') { send(res,403,{error:'Solo el dueño puede gestionar el inventario.'}); return false; } return true; }
@@ -145,15 +148,24 @@ const server = createServer(async (req,res) => {
     if (req.method === 'POST' && url.pathname === '/api/products') {
       if(!ownerOnly(user,res))return;
       const d=await body(req),name=text(d.name,80),image=text(d.image,2000),price=Number(d.price);
-      if(!name||!image||!Number.isSafeInteger(price)||price<1)return send(res,400,{error:'Revisa el nombre, la imagen y el precio.'});
-      const id=randomUUID(),gallery=Array.isArray(d.gallery)?d.gallery.map(x=>text(x,2000)).filter(Boolean).slice(0,12):[],sizes=Array.isArray(d.sizes)?d.sizes.map(x=>text(x,12)).filter(Boolean).slice(0,12):[];
-      statements.insertProduct.run(id,name,text(d.category,40)||'Prendas',price,image,JSON.stringify(gallery),JSON.stringify(sizes),text(d.description,1000),text(d.shipping,400),text(d.payment,400),text(d.badge,30)||'NUEVO');
+      const imageUrl=value=>{try{return ['http:','https:'].includes(new URL(value).protocol)}catch{return false}};
+      const stock=Number(d.stock);
+      if(!name||!imageUrl(image)||!Number.isSafeInteger(price)||price<1||!Number.isSafeInteger(stock)||stock<0)return send(res,400,{error:'Revisa el nombre, la imagen, el precio y las unidades disponibles.'});
+      const id=randomUUID(),gallery=Array.isArray(d.gallery)?d.gallery.map(x=>text(x,2000)).filter(imageUrl).slice(0,12):[],sizes=Array.isArray(d.sizes)?d.sizes.map(x=>text(x,12)).filter(Boolean).slice(0,12):[];
+      statements.insertProduct.run(id,name,text(d.category,40)||'Prendas',price,image,JSON.stringify(gallery),JSON.stringify(sizes),stock,text(d.description,1000),text(d.shipping,400),text(d.payment,400),text(d.badge,30)||'NUEVO');
       return send(res,201,productRow(statements.product.get(id)));
     }
     const productMatch=url.pathname.match(/^\/api\/products\/([^/]+)$/);
     if(productMatch&&req.method==='DELETE'){
       if(!ownerOnly(user,res))return;
       db.prepare('DELETE FROM products WHERE id=?').run(decodeURIComponent(productMatch[1]));return send(res,200,{ok:true});
+    }
+    if(productMatch&&req.method==='PATCH'){
+      if(!ownerOnly(user,res))return;
+      const d=await body(req),stock=Number(d.stock),id=decodeURIComponent(productMatch[1]);
+      if(!Number.isSafeInteger(stock)||stock<0)return send(res,400,{error:'Las unidades deben ser un número igual o mayor que cero.'});
+      db.prepare('UPDATE products SET stock=? WHERE id=?').run(stock,id);
+      const updated=statements.product.get(id);return updated?send(res,200,productRow(updated)):send(res,404,{error:'No encontramos esta pieza.'});
     }
     if(req.method==='PATCH'&&url.pathname==='/api/owner/profile'){
       if(!ownerOnly(user,res))return;
