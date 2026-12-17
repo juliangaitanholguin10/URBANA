@@ -1,10 +1,12 @@
 import { createServer } from 'node:http';
-import { readFileSync, existsSync, statSync } from 'node:fs';
+import { readFileSync, existsSync, statSync, mkdirSync, writeFileSync } from 'node:fs';
 import { resolve, extname, sep } from 'node:path';
 import { randomBytes, createHash, pbkdf2Sync, timingSafeEqual, randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 
 const root = process.cwd();
+const uploadRoot = resolve(root,'uploads');
+mkdirSync(uploadRoot,{recursive:true});
 const db = new DatabaseSync(resolve(root, 'urbana.sqlite'));
 db.exec(`PRAGMA journal_mode = WAL;
 PRAGMA foreign_keys = ON;
@@ -90,11 +92,11 @@ function sessionUser(req) {
   const user = statements.userById.get(session.user_id);
   return user ? publicUser(user) : null;
 }
-async function body(req) {
+async function body(req,maxBytes=1_000_000) {
   let raw = '';
   for await (const chunk of req) {
     raw += chunk;
-    if (raw.length > 1_000_000) throw new Error('El archivo enviado supera el límite permitido.');
+    if (Buffer.byteLength(raw) > maxBytes) throw new Error('La solicitud supera el límite permitido.');
   }
   return raw ? JSON.parse(raw) : {};
 }
@@ -108,7 +110,7 @@ function login(res, user) {
 const equalHex = (a,b) => { const aa=Buffer.from(a,'hex'),bb=Buffer.from(b,'hex');return aa.length===bb.length&&timingSafeEqual(aa,bb); };
 function ownerOnly(user,res) { if (!user || user.role !== 'organizer') { send(res,403,{error:'Solo el dueño puede gestionar el inventario.'}); return false; } return true; }
 const text = (value,max=500) => String(value??'').trim().slice(0,max);
-const mime = {'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.svg':'image/svg+xml','.ico':'image/x-icon'};
+const mime = {'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.svg':'image/svg+xml','.ico':'image/x-icon'};
 
 const server = createServer(async (req,res) => {
   try {
@@ -132,6 +134,15 @@ const server = createServer(async (req,res) => {
       const token=cookie(req,'urbana_session');if(token)db.prepare('DELETE FROM sessions WHERE token_hash=?').run(createHash('sha256').update(token).digest('hex'));
       return send(res,200,{ok:true},{'Set-Cookie':'urbana_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'});
     }
+    if(req.method==='POST'&&url.pathname==='/api/uploads'){
+      if(!ownerOnly(user,res))return;
+      const d=await body(req,4_500_000),match=String(d.dataUrl||'').match(/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/);
+      if(!match)return send(res,400,{error:'Elige una imagen JPG, PNG o WebP válida.'});
+      const bytes=Buffer.from(match[2],'base64');if(!bytes.length||bytes.length>3*1024*1024)return send(res,413,{error:'Cada imagen debe pesar menos de 3 MB.'});
+      const extension={jpeg:'jpg',png:'png',webp:'webp'}[match[1]],filename=`${randomUUID()}.${extension}`;
+      writeFileSync(resolve(uploadRoot,filename),bytes,{flag:'wx'});
+      return send(res,201,{url:`/uploads/${filename}`});
+    }
     if (req.method === 'GET' && url.pathname === '/api/products') return send(res,200,statements.products.all().map(productRow));
     const reviewsMatch=url.pathname.match(/^\/api\/products\/([^/]+)\/reviews$/);
     if (reviewsMatch && req.method === 'GET') return send(res,200,statements.reviews.all(decodeURIComponent(reviewsMatch[1])));
@@ -148,7 +159,7 @@ const server = createServer(async (req,res) => {
     if (req.method === 'POST' && url.pathname === '/api/products') {
       if(!ownerOnly(user,res))return;
       const d=await body(req),name=text(d.name,80),image=text(d.image,2000),price=Number(d.price);
-      const imageUrl=value=>{try{return ['http:','https:'].includes(new URL(value).protocol)}catch{return false}};
+      const imageUrl=value=>{if(/^\/uploads\/[a-f0-9-]+\.(jpg|png|webp)$/i.test(value))return true;try{return ['http:','https:'].includes(new URL(value).protocol)}catch{return false}};
       const stock=Number(d.stock);
       if(!name||!imageUrl(image)||!Number.isSafeInteger(price)||price<1||!Number.isSafeInteger(stock)||stock<0)return send(res,400,{error:'Revisa el nombre, la imagen, el precio y las unidades disponibles.'});
       const id=randomUUID(),gallery=Array.isArray(d.gallery)?d.gallery.map(x=>text(x,2000)).filter(imageUrl).slice(0,12):[],sizes=Array.isArray(d.sizes)?d.sizes.map(x=>text(x,12)).filter(Boolean).slice(0,12):[];
