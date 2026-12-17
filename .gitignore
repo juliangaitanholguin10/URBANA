@@ -1,0 +1,6 @@
+node_modules/
+urbana.sqlite
+urbana.sqlite-shm
+urbana.sqlite-wal
+.env
+
