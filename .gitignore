@@ -2,5 +2,6 @@ node_modules/
 urbana.sqlite
 urbana.sqlite-shm
 urbana.sqlite-wal
+uploads/
 .env
 
