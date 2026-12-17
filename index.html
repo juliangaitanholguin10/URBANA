@@ -4,18 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#090909">
-  <meta name="description" content="NOIR — selección contemporánea, diseño que permanece.">
-  <title>NOIR — Vestir con intención</title>
+  <meta name="description" content="URBANA — baggy, oversized, street, luxe y tenis.">
+  <title>URBANA — Estilo con presencia</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="transitions.css">
+  <link rel="stylesheet" href="urbana.css">
 </head>
 <body>
   <div class="starfield" aria-hidden="true"></div>
   <header class="topbar glass">
-    <a class="wordmark" href="#home" aria-label="NOIR inicio">N<span>O</span>IR<span class="wordmark-dot">.</span></a>
+    <a class="wordmark" href="#home" aria-label="URBANA inicio">URBANA</a>
     <nav class="top-actions" aria-label="Acciones">
       <button class="icon-btn" id="search-toggle" aria-label="Buscar" title="Buscar"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg></button>
       <button class="icon-btn cart-trigger" id="cart-toggle" aria-label="Carrito" title="Carrito"><svg viewBox="0 0 24 24"><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.6a2 2 0 0 0 1.9-1.4L22 9H6"/><circle cx="10" cy="21" r="1"/><circle cx="18" cy="21" r="1"/></svg><span class="cart-count" id="cart-count">0</span></button>
@@ -24,35 +25,33 @@
   </header>
 
   <main id="home" class="home-screen">
-    <div class="hero-orbit" aria-hidden="true"><span></span><span></span><span></span></div>
     <section class="hero-content">
-      <p class="eyebrow"><i></i> EST. 2024 &nbsp;·&nbsp; BOGOTÁ</p>
-      <h1>Menos, pero<br><span>mejor.</span></h1>
-      <p class="hero-copy">Piezas esenciales. Hechas para quedarse.</p>
+      <img class="hero-mark" src="assets/urbana-emblem.svg" alt="Emblema dorado de URBANA">
+      <p class="eyebrow"><i></i> BOGOTÁ</p>
+      <h1>URBANA</h1>
+      <p class="hero-copy">BAGGY · OVERSIZED · STREET · LUXE · TENNIS</p>
       <div class="hero-actions">
         <button class="btn btn-light" id="browse-btn">Explorar colección <span>↗</span></button>
         <button class="btn btn-glass" id="login-btn">Iniciar sesión</button>
         <button class="text-link" id="register-btn">Crear cuenta <span>↗</span></button>
       </div>
     </section>
-    <div class="hero-caption"><span>01 / 04</span><span>COLECCIÓN 2025 — 26</span><span>DESLIZA PARA DESCUBRIR ↓</span></div>
-    <div class="hero-image-wrap" id="hero-image"><img class="hero-image" src="https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=1000&q=85" alt="Editorial de moda en blanco y negro"></div>
-    <div class="hero-image-label glass"><span>01</span><span>FORMA<br>EN CALMA</span><span>↗</span></div>
   </main>
 
   <section id="catalog" class="catalog-section hidden">
-    <div class="catalog-head"><div><p class="eyebrow">SELECCIÓN 2025 — 26</p><h2>La colección<span class="muted">.</span></h2></div><div class="catalog-controls"><span id="result-count">04 PIEZAS</span><button class="filter-btn" id="filter-btn">Todo <span>⌄</span></button><label class="transition-select">TRANSICIÓN<select id="transition-mode" aria-label="Efecto de transición"><option value="crossfade">Crossfade</option><option value="share">Share element</option><option value="magnification">Magnification</option></select></label></div></div>
+    <div class="catalog-head"><div><p class="eyebrow">URBANA · COLECCIÓN</p><h2>La colección<span class="muted">.</span></h2></div><div class="catalog-controls"><span id="result-count">04 PIEZAS</span><button class="filter-btn" id="filter-btn">Todo <span>⌄</span></button><label class="transition-select">TRANSICIÓN<select id="transition-mode" aria-label="Efecto de transición"><option value="crossfade">Crossfade</option><option value="share">Share element</option><option value="magnification">Magnification</option></select></label></div></div>
     <div class="product-grid" id="product-grid"></div>
   </section>
 
   <section id="organizer" class="organizer-section hidden">
     <div class="organizer-head"><div><p class="eyebrow">ESPACIO DE TRABAJO</p><h2>Panel de gestión<span class="muted">.</span></h2></div><button class="btn btn-glass" id="logout-btn">Cerrar sesión ↗</button></div>
     <div class="dashboard-grid"><div class="dash-stat glass"><span>PIEZAS EN CATÁLOGO</span><strong id="dash-total">04</strong></div><div class="dash-stat glass"><span>ESTADO</span><strong class="live-status">● Activo</strong></div></div>
-    <form class="product-form glass" id="product-form"><h3>Agregar una pieza</h3><div class="form-grid"><label>Nombre<input name="name" required maxlength="48" placeholder="Ej. Camisa esencial"></label><label>Precio (COP)<input name="price" required type="number" min="1" placeholder="189000"></label><label>Categoría<select name="category"><option>Prendas</option><option>Accesorios</option><option>Calzado</option></select></label><label>URL de imagen<input name="image" type="url" required placeholder="https://..."></label></div><button class="btn btn-light" type="submit">Publicar pieza <span>↗</span></button></form>
+    <form class="product-form glass" id="product-form"><h3>Agregar una pieza</h3><div class="form-grid"><label>Nombre<input name="name" required maxlength="48" placeholder="Ej. Camiseta urbana"></label><label>Precio (COP)<input name="price" required type="number" min="1" placeholder="189000"></label><label>Categoría<select name="category"><option>Prendas</option><option>Accesorios</option><option>Calzado</option></select></label><label>URL de imagen principal<input name="image" type="url" required placeholder="https://..."></label><label>Otras imágenes (URLs separadas por coma)<input name="gallery" placeholder="https://..., https://..."></label><label>Tallas disponibles<input name="sizes" placeholder="S, M, L, XL"></label><label>Información del producto<input name="description" placeholder="Material, corte y cuidados"></label><label>Envío<input name="shipping" placeholder="Envío gratis desde $300.000"></label><label>Opciones de pago<input name="payment" placeholder="Tarjeta, PSE, transferencia"></label></div><button class="btn btn-light" type="submit">Publicar pieza <span>↗</span></button></form>
+    <form class="product-form glass owner-form" id="owner-form"><h3>Cuenta del dueño</h3><p class="modal-sub">Actualiza el correo y la contraseña usados para entrar al panel.</p><div class="form-grid"><label>Correo del dueño<input name="email" type="email" required></label><label>Contraseña actual<input name="currentPassword" type="password" required autocomplete="current-password"></label><label>Nueva contraseña<input name="password" type="password" minlength="8" placeholder="Dejar vacío para conservarla" autocomplete="new-password"></label></div><button class="btn btn-glass" type="submit">Guardar cambios</button></form>
     <div class="admin-list-head"><h3>Inventario</h3><span id="inventory-count">04 PIEZAS</span></div><div class="inventory-list" id="inventory-list"></div>
   </section>
 
-  <footer class="site-footer"><a class="wordmark" href="#home">N<span>O</span>IR<span class="wordmark-dot">.</span></a><span>DISEÑADO PARA DURAR.</span><span>© NOIR 2025</span></footer>
+  <footer class="site-footer"><a class="wordmark" href="#home">URBANA</a><span>BAGGY · OVERSIZED · STREET · LUXE · TENNIS</span><span>URBANA</span></footer>
 
   <div class="modal-backdrop hidden" id="modal-backdrop"><section class="modal glass" id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><button class="modal-close icon-btn" id="modal-close" aria-label="Cerrar">×</button><div id="modal-content"></div></section></div>
   <div class="toast" id="toast" role="status"></div>
