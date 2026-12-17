@@ -22,6 +22,8 @@ async function api(path,options={}){
   if(!response.ok)throw new Error(data.error||'No se pudo completar la operación.');
   return data;
 }
+function fileAsDataUrl(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error(`No se pudo leer ${file.name}.`));reader.readAsDataURL(file)})}
+async function uploadImage(file){const dataUrl=await fileAsDataUrl(file);const result=await api('/api/uploads',{method:'POST',body:JSON.stringify({dataUrl,name:file.name})});return result.url}
 function toast(message){const node=$('#toast');node.textContent=message;node.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>node.classList.remove('show'),2800)}
 function transition(action){if(document.startViewTransition){document.documentElement.classList.toggle('view-transition-active',mode==='crossfade');const effect=document.startViewTransition(action);effect.finished.finally(()=>document.documentElement.classList.remove('view-transition-active'))}else action()}
 async function connectDatabase(){
@@ -80,12 +82,18 @@ function renderInventory(){
   $$('[data-delete]').forEach(button=>button.onclick=async()=>{try{if(databaseReady)await api(`/api/products/${encodeURIComponent(button.dataset.delete)}`,{method:'DELETE'});products=products.filter(product=>product.id!==button.dataset.delete);renderInventory();toast('Pieza eliminada')}catch(error){toast(error.message)}});
   $$('[data-stock-save]').forEach(button=>button.onclick=async()=>{const input=$(`[data-stock-input="${button.dataset.stockSave}"]`),stock=Number(input.value);try{if(!Number.isSafeInteger(stock)||stock<0)throw new Error('Ingresa una cantidad válida.');const product=products.find(item=>item.id===button.dataset.stockSave);if(databaseReady)await api(`/api/products/${encodeURIComponent(product.id)}`,{method:'PATCH',body:JSON.stringify({stock})});product.stock=stock;renderInventory();toast('Inventario actualizado')}catch(error){toast(error.message)}});
 }
-function openSearch(){openModal(`<p class="eyebrow">ENCUENTRA TU PIEZA</p><h2 id="modal-title">Buscar<span class="muted">.</span></h2><form class="search-box" id="search-form"><input name="q" placeholder="Prendas, accesorios…" value="${safe(query)}" autofocus><button class="btn btn-light">Buscar ↗</button></form>`);$('#search-form').onsubmit=event=>{event.preventDefault();query=new FormData(event.currentTarget).get('q');closeModal();showCatalog()}}
+function openSearch(){
+  openModal(`<p class="eyebrow">ENCUENTRA TU PIEZA</p><h2 id="modal-title">Buscar<span class="muted">.</span></h2><form class="search-box" id="search-form"><input id="search-input" name="q" placeholder="Prendas, accesorios…" value="${safe(query)}" autocomplete="off"><button class="btn btn-light">Ver catálogo ↗</button></form><div id="search-results" class="search-results"></div>`);
+  const input=$('#search-input'),results=$('#search-results');
+  const draw=()=>{query=input.value.trim();const matches=products.filter(product=>`${product.name} ${product.category}`.toLowerCase().includes(query.toLowerCase())).slice(0,7);results.innerHTML=matches.length?matches.map(product=>`<button class="search-result" data-search-product="${safe(product.id)}"><img src="${safe(product.image)}" alt=""><span>${safe(product.name)}<small>${safe(product.category)}</small></span><strong>${money(product.price)}</strong></button>`).join(''):'<p class="empty-state">No encontramos prendas con ese nombre.</p>';$$('[data-search-product]').forEach(button=>button.onclick=()=>openDetail(button.dataset.searchProduct))};
+  input.oninput=draw;$('#search-form').onsubmit=event=>{event.preventDefault();draw();closeModal();showCatalog()};draw();input.focus();
+}
 function openCart(){
-  const lines=cart.map((item,index)=>{const product=products.find(entry=>entry.id===item.id);return product?`<div class="cart-line"><span>${safe(product.name)} · ${safe(item.size||'Única')} <small>× ${item.qty}</small></span><span>${money(product.price*item.qty)} <button data-remove-index="${index}">Quitar</button></span></div>`:''}).join('');
+  const lines=cart.map((item,index)=>{const product=products.find(entry=>entry.id===item.id);return product?`<article class="cart-line"><img class="cart-product-image" src="${safe(product.image)}" alt="${safe(product.name)}"><div class="cart-product-copy"><strong>${safe(product.name)}</strong><small>Talla ${safe(item.size||'Única')} · ${money(product.price)}</small><div class="cart-qty-controls"><button data-qty="-1" data-index="${index}" aria-label="Quitar una unidad">−</button><span>${item.qty}</span><button data-qty="1" data-index="${index}" aria-label="Añadir una unidad">+</button></div></div><div class="cart-line-end"><strong>${money(product.price*item.qty)}</strong><button class="cart-remove" data-remove-index="${index}" aria-label="Eliminar del carrito">×</button></div></article>`:''}).join('');
   const total=cart.reduce((sum,item)=>sum+(products.find(product=>product.id===item.id)?.price||0)*item.qty,0);
   openModal(`<p class="eyebrow">TU SELECCIÓN</p><h2 id="modal-title">Carrito<span class="muted">.</span></h2>${lines||'<p class="empty-state">Todavía no has agregado piezas.</p>'}${lines?`<div class="cart-total"><span>Total</span><strong>${money(total)}</strong></div><button class="btn btn-light" id="checkout" style="width:100%">Continuar <span>↗</span></button>`:''}`);
   $$('[data-remove-index]').forEach(button=>button.onclick=()=>{cart.splice(Number(button.dataset.removeIndex),1);updateCartBadge();openCart()});
+  $$('[data-qty]').forEach(button=>button.onclick=()=>{const index=Number(button.dataset.index),item=cart[index],product=products.find(entry=>entry.id===item?.id);if(!item||!product)return;const next=item.qty+Number(button.dataset.qty);if(next<=0)cart.splice(index,1);else if(next>Number(product.stock)){toast('No hay más unidades disponibles');return}else item.qty=next;updateCartBadge();openCart()});
   $('#checkout')?.addEventListener('click',()=>{closeModal();toast('Próximamente: finaliza tu compra')});
 }
 
@@ -102,11 +110,21 @@ $('#modal-backdrop').onclick=event=>{if(event.target.id==='modal-backdrop')close
 $('#filter-btn').onclick=()=>{const categories=['Todo',...new Set(products.map(product=>product.category))];category=categories[(categories.indexOf(category)+1)%categories.length];$('#filter-btn').innerHTML=`${safe(category)} <span>⌄</span>`;renderProducts()};
 $('#transition-mode').onchange=event=>{mode=event.target.value;renderProducts();toast({crossfade:'Transición Crossfade activa',share:'Transición Share element activa',magnification:'Transición Magnification activa'}[mode])};
 $('#product-form').onsubmit=async event=>{
-  event.preventDefault();const data=Object.fromEntries(new FormData(event.currentTarget));
-  const product={name:data.name,price:Number(data.price),stock:Number(data.stock),category:data.category,image:data.image,gallery:data.gallery.split(',').map(item=>item.trim()).filter(Boolean),sizes:data.sizes.split(',').map(item=>item.trim()).filter(Boolean),description:data.description||'Una pieza seleccionada de URBANA.',shipping:data.shipping||'Envío nacional. Tiempo estimado de 2 a 5 días hábiles.',payment:data.payment||'Tarjeta débito y crédito, PSE y transferencia.',badge:'NUEVO'};
-  try{const saved=databaseReady?await api('/api/products',{method:'POST',body:JSON.stringify(product)}):{...product,id:`p${Date.now()}`};products.unshift(saved);event.currentTarget.reset();renderInventory();toast('Pieza guardada en el inventario')}
+  event.preventDefault();const form=event.currentTarget,data=Object.fromEntries(new FormData(form)),primaryFile=form.elements.imageFile.files[0],galleryFiles=[...form.elements.galleryFiles.files];
+  if(!databaseReady){toast('Inicia el servidor para publicar prendas e imágenes.');return}
+  if(!data.image&&!primaryFile){toast('Agrega una URL o selecciona una imagen principal.');return}
+  if(galleryFiles.length>5){toast('Puedes subir hasta cinco imágenes adicionales.');return}
+  const files=[primaryFile,...galleryFiles].filter(Boolean);
+  if(files.some(file=>!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>3*1024*1024)){toast('Usa imágenes JPG, PNG o WebP de máximo 3 MB.');return}
+  try{
+    const image=primaryFile?await uploadImage(primaryFile):data.image.trim();
+    const uploadedGallery=await Promise.all(galleryFiles.map(uploadImage));
+    const product={name:data.name,price:Number(data.price),stock:Number(data.stock),category:data.category,image,gallery:[...data.gallery.split(',').map(item=>item.trim()).filter(Boolean),...uploadedGallery],sizes:data.sizes.split(',').map(item=>item.trim()).filter(Boolean),description:data.description||'Una pieza seleccionada de URBANA.',shipping:data.shipping||'Envío nacional. Tiempo estimado de 2 a 5 días hábiles.',payment:data.payment||'Tarjeta débito y crédito, PSE y transferencia.',badge:'NUEVO'};
+    const saved=await api('/api/products',{method:'POST',body:JSON.stringify(product)});products.unshift(saved);form.reset();$('#upload-preview').innerHTML='';renderInventory();renderProducts();toast('Pieza guardada en el inventario')}
   catch(error){toast(error.message)}
 };
+const updateUploadPreview=async()=>{const form=$('#product-form'),files=[form.elements.imageFile.files[0],...form.elements.galleryFiles.files].filter(Boolean);$('#upload-preview').innerHTML=files.map((file,index)=>`<div class="upload-preview-item"><img data-preview-index="${index}" alt="Vista previa"><span>${index===0?'Principal':`Vista ${index}`} · ${safe(file.name)}</span></div>`).join('');for(let index=0;index<files.length;index++)$(`[data-preview-index="${index}"]`).src=await fileAsDataUrl(files[index])};
+$('#product-form').elements.imageFile.onchange=updateUploadPreview;$('#product-form').elements.galleryFiles.onchange=updateUploadPreview;
 $('#owner-form').onsubmit=async event=>{
   event.preventDefault();const data=Object.fromEntries(new FormData(event.currentTarget));
   try{if(!databaseReady)throw new Error('Inicia el servidor antes de cambiar la cuenta.');const result=await api('/api/owner/profile',{method:'PATCH',body:JSON.stringify(data)});currentUser=result.user;event.currentTarget.elements.currentPassword.value='';event.currentTarget.elements.password.value='';toast('Datos de la cuenta actualizados')}
