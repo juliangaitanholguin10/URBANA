@@ -14,10 +14,7 @@ Abre `http://localhost:4173`. La base persistente se crea como `urbana.sqlite` j
 
 ## Cuenta inicial del dueño
 
-- Correo: `organizador@urbana.co`
-- Contraseña: `UrbanaAdmin!8x`
-
-Entra con esa cuenta y actualiza el correo o contraseña en **Cuenta del dueño**. El servidor verifica la contraseña actual y guarda las credenciales nuevas con hash y salt.
+La primera vez que inicias el servidor, la terminal muestra el correo y una contraseña aleatoria del dueño. Guárdala: solo se genera al crear la base de datos. Entra con esa cuenta y actualiza el correo o contraseña en **Cuenta del dueño**. El servidor verifica la contraseña actual y guarda las credenciales nuevas con hash y salt.
 
 Para personalizar la cuenta inicial antes de crear la base:
 
