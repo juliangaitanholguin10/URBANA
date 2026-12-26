@@ -4,4 +4,10 @@ urbana.sqlite-shm
 urbana.sqlite-wal
 uploads/
 .env
-
+.env.*
+!.env.example
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
