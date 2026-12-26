@@ -9,7 +9,7 @@ img.missing { object-fit: contain; padding: 18%; opacity: .55; background: #1c1a
 .add-cart:disabled { opacity: .45; }
 .product-info { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 12px; padding: 14px 2px 0; }
 .product-name { padding: 0; border: 0; background: none; font-weight: 600; text-align: left; overflow-wrap: anywhere; }
-.product-price { font-weight: 600; font-variant-numeric: tabular-nums; }
+.product-price { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
 .product-category, .product-info .stock { color: var(--soft); font-size: .875rem; }
 .product-info .stock { text-align: right; }
 .stock.in { color: var(--ok) !important; }
@@ -173,7 +173,7 @@ img.missing { object-fit: contain; padding: 18%; opacity: .55; background: #1c1a
   .modal { max-height: calc(100dvh - 20px); }
   [data-kind=drawer] .modal { padding: 24px 18px 18px; }
   .product-info { grid-template-columns: 1fr; }
-  .product-info .stock { text-align: left; }
+  .product-price, .product-info .stock { text-align: left; }
   .product-category { display: none; }
   .form-grid, .review-form { grid-template-columns: 1fr; }
   .product-form { padding: 22px 18px; }
