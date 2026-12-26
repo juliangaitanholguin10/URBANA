@@ -60,3 +60,4 @@ body:has(#home.hidden) .fabric::before { background: rgba(13, 12, 10, .8); }
   .site-footer { margin: 0 16px; }
 }
 @media (max-width: 560px) { .dashboard-grid { grid-template-columns: 1fr; gap: 10px; } }
+@media (max-width: 360px) { .topbar .wordmark { padding: 0 14px 0 10px; gap: 7px; } .top-actions .icon-btn { width: 42px; } }
