@@ -3,7 +3,7 @@ const $ = selector => document.querySelector(selector);
 const $$ = selector => [...document.querySelectorAll(selector)];
 
 let products = [], cart = { items: [], count: 0, subtotal: 0, total: 0 };
-let currentUser = null, shopConfig = { whatsapp: null, payments: false, sandbox: true };
+let currentUser = null, shopConfig = { whatsapp: null, payments: false };
 
 const money = value => new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(value);
 const safe = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));

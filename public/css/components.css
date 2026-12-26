@@ -112,8 +112,7 @@ img.missing { object-fit: contain; padding: 18%; opacity: .55; background: #1c1a
 .order-status.pagado { background: rgba(169, 207, 155, .18); color: var(--ok); }
 .order-status.rechazado, .order-status.error, .order-status.anulado { background: rgba(240, 160, 122, .16); color: var(--alert); }
 .order-customer { margin-top: 14px; color: var(--soft); font-size: .875rem; }
-.result-mark { display: block; width: 52px; height: 52px; margin-bottom: 20px; border: 3px solid rgba(223, 180, 92, .3); border-top-color: var(--gold); border-radius: 50%; }
-.pagado .result-mark, .rechazado .result-mark, .anulado .result-mark, .error .result-mark { display: grid; place-items: center; border: 0; background: rgba(169, 207, 155, .2); color: var(--ok); font-size: 1.5rem; }
+.result-mark { display: grid; place-items: center; width: 52px; height: 52px; margin-bottom: 20px; border-radius: 50%; background: rgba(169, 207, 155, .2); color: var(--ok); font-size: 1.5rem; }
 .pagado .result-mark::after { content: '✓'; }
 .rechazado .result-mark, .anulado .result-mark, .error .result-mark { background: rgba(240, 160, 122, .18); color: var(--alert); }
 .rechazado .result-mark::after, .anulado .result-mark::after, .error .result-mark::after { content: '×'; }

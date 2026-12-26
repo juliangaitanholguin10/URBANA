@@ -5,8 +5,8 @@ from flask import Flask, jsonify, request
 from pymysql.err import OperationalError
 from werkzeug.exceptions import HTTPException
 
-from . import accounts, cart, orders, products, wompi
-from .config import ROOT, check_wompi, load_config
+from . import accounts, cart, orders, products
+from .config import ROOT, load_config
 from .db import close_db, connect, exclusive, migrate
 from .security import ApiError
 from .seed import seed
@@ -20,7 +20,6 @@ def create_app(overrides=None):
     app = Flask(__name__, static_folder=str(ROOT / 'public'), static_url_path='')
     app.config.update(load_config())
     app.config.update(overrides or {})
-    check_wompi(app.config)
     app.config['MAX_CONTENT_LENGTH'] = 4_500_000
     app.json.ensure_ascii = False
     app.json.sort_keys = False
@@ -36,7 +35,7 @@ def create_app(overrides=None):
     def public_config():
         number, message = app.config['WHATSAPP_NUMBER'], app.config['WHATSAPP_MESSAGE']
         link = f'https://wa.me/{number}' + (f'?text={urllib.parse.quote(message)}' if message else '') if number else None
-        return jsonify(whatsapp=link, payments=wompi.is_configured(app.config), sandbox=app.config['WOMPI_ENV'] == 'sandbox')
+        return jsonify(whatsapp=link, payments=app.config['SIMULATED_PAYMENTS'])
 
     @app.after_request
     def headers(response):

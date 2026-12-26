@@ -74,11 +74,6 @@ def test_restart_keeps_data(app, settings, sql):
     assert sql('SELECT COUNT(*) AS n FROM users')[0]['n'] == 1
 
 
-def test_mixed_wompi_keys_are_refused(settings, empty_db):
-    with pytest.raises(RuntimeError):
-        create_app({**settings, 'WOMPI_ENV': 'production'})
-
-
 def test_whatsapp_link(settings, empty_db):
     client = create_app({**settings, 'WHATSAPP_NUMBER': '570000000000', 'WHATSAPP_MESSAGE': 'Hola & más'}).test_client()
     assert client.get('/api/config').json['whatsapp'] == 'https://wa.me/570000000000?text=Hola%20%26%20m%C3%A1s'

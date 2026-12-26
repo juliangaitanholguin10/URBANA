@@ -1,6 +1,6 @@
 # URBANA
 
-Tienda web de ropa con catálogo, cuentas, carrito, pagos con Wompi, reseñas y un panel del dueño para el stock y los pedidos.
+Tienda web de ropa con catálogo, cuentas, carrito, pagos simulados, reseñas y un panel del dueño para el stock y los pedidos.
 
 - **Frontend:** HTML, CSS y JavaScript, sin compilación (`public/`)
 - **Backend:** Python con Flask (`app.py`, `urbana/`)
@@ -42,31 +42,22 @@ python scripts/importar_sqlite.py urbana.sqlite
 
 Copia cuentas (con sus contraseñas), productos y reseñas sin modificar el archivo original. Las imágenes de `uploads/` siguen funcionando si conservas esa carpeta.
 
-## Wompi
+## Pagos simulados
 
-En el panel de Wompi, dentro de Desarrolladores, copia a `.env` los valores de **Sandbox**:
+La compra no usa ninguna pasarela ni cobra dinero. Después del resumen, el cliente elige el resultado del pago y el pedido queda así:
 
-| Variable | Empieza por |
-| --- | --- |
-| `WOMPI_PUBLIC_KEY` | `pub_test_` |
-| `WOMPI_INTEGRITY_SECRET` | `test_integrity_` |
-| `WOMPI_EVENTS_SECRET` | `test_events_` |
+| Resultado | Pedido | Inventario y carrito |
+| --- | --- | --- |
+| Aprobar | `PAGADO` | Se descuenta el inventario y se vacía lo comprado |
+| Rechazar | `RECHAZADO` | Sin cambios |
+| Anular | `ANULADO` | Sin cambios |
+| Error | `ERROR` | Sin cambios |
 
-La llave privada no se usa. Mientras falte alguno de los tres valores, el botón de pago queda desactivado.
+Flask calcula el total con los precios de MySQL y valida el stock antes de crear el pedido. El inventario se descuenta una sola vez, en la misma transacción que marca el pedido como pagado. Si dos clientes pagan la última unidad, el segundo pedido queda `PAGADO` con un aviso en el panel.
 
-Registra en Wompi la URL de eventos `https://tu-dominio/api/webhooks/wompi`. Debe ser pública: en tu computador necesitas un túnel, por ejemplo ngrok o cloudflared. Además del webhook, cuando el cliente termina de pagar el servidor le consulta a Wompi el estado de la transacción.
+Con `URBANA_ENV=production` los pagos simulados se apagan, porque cualquiera podría marcar su pedido como pagado sin pagar. Para vender al público hay que conectar antes una pasarela real. Usa también HTTPS y un servidor WSGI como gunicorn o waitress (`app:app`).
 
-**Cómo se procesa un pago**
-
-1. Flask calcula el total con los precios de MySQL, valida el stock y crea el pedido `PENDIENTE` con una referencia única.
-2. El navegador abre el widget de Wompi con la firma de integridad generada en el servidor.
-3. El webhook verifica el checksum y compara referencia, monto y moneda.
-4. Si el pago fue aprobado, el pedido pasa a `PAGADO` y se descuenta el inventario en la misma transacción. Un aviso repetido no cambia nada.
-5. Si fue rechazado, anulado o falló, el pedido queda `RECHAZADO`, `ANULADO` o `ERROR` y el carrito se conserva. Anular un pago ya aprobado devuelve las unidades.
-
-Si dos clientes pagan la última unidad, el segundo pedido queda `PAGADO` con un aviso en el panel para que el dueño reponga la pieza o devuelva el dinero.
-
-**Pasar a producción:** cambia `WOMPI_ENV=production`, las tres llaves (`pub_prod_`, `prod_integrity_`, `prod_events_`), `PUBLIC_URL` y `URBANA_ENV=production`, y registra la URL de eventos en el ambiente de producción. La aplicación no arranca si las llaves son de otro ambiente. Usa HTTPS y un servidor WSGI como gunicorn o waitress (`app:app`).
+La integración con Wompi que se retiró queda en el historial de Git, en el commit `ef58051`.
 
 ## WhatsApp
 

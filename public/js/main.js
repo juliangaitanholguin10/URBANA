@@ -8,13 +8,7 @@ async function connect() {
     if (config.whatsapp) { $('#whatsapp').href = config.whatsapp; $('#whatsapp').classList.remove('hidden'); }
     setUser(session.user);
     if (currentUser) { await recoverLocalCart(); await loadCart(); }
-  } catch (error) { toast(error.message); return; }
-  // Regreso desde Wompi: ?pedido=<referencia>&id=<transacción>.
-  const back = new URLSearchParams(location.search);
-  if (back.get('pedido')) {
-    history.replaceState(null, '', location.pathname);
-    if (currentUser) showOrderStatus(back.get('pedido'), back.get('id'));
-  }
+  } catch (error) { toast(error.message); }
 }
 
 $$('.wordmark').forEach(link => link.onclick = event => { event.preventDefault(); showHome(); });

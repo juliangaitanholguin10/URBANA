@@ -30,8 +30,7 @@ def settings(tmp_path):
     return {
         'TESTING': True, 'MYSQL_DATABASE': DATABASE, 'UPLOAD_DIR': tmp_path,
         'OWNER_EMAIL': OWNER['email'], 'OWNER_PASSWORD': OWNER['password'],
-        'WOMPI_ENV': 'sandbox', 'WOMPI_PUBLIC_KEY': 'pub_test_x', 'WOMPI_INTEGRITY_SECRET': 'test_integrity_x',
-        'WOMPI_EVENTS_SECRET': 'test_events_x', 'PUBLIC_URL': '', 'SECURE_COOKIES': False,
+        'SECURE_COOKIES': False, 'SIMULATED_PAYMENTS': True,
         'WHATSAPP_NUMBER': '', 'WHATSAPP_MESSAGE': '',
     }
 

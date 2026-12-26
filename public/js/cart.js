@@ -1,9 +1,8 @@
-// Carrito, resumen de compra, pago con Wompi y pedidos. Los precios y totales vienen del servidor.
-const WOMPI_WIDGET = 'https://checkout.wompi.co/widget.js', WOMPI_CHECKOUT = 'https://checkout.wompi.co/p/';
+// Carrito, resumen de compra, pago simulado y pedidos. Los precios y totales vienen del servidor.
 const STATUS = {
-  PENDIENTE: ['Pendiente', 'Estamos confirmando tu pago', 'Wompi todavía no confirma el resultado. Puedes cerrar esta ventana y revisar el pedido en tu perfil.'],
-  PAGADO: ['Pagado', 'Compra confirmada', 'Recibimos tu pago. Ya puedes ver el pedido en tu perfil.'],
-  RECHAZADO: ['Rechazado', 'El pago fue rechazado', 'No se hizo el cobro. Tus piezas siguen en el carrito para que lo intentes con otro medio de pago.'],
+  PENDIENTE: ['Pendiente', 'Pedido sin pagar', 'Este pedido todavía no tiene un pago.'],
+  PAGADO: ['Pagado', 'Compra confirmada', 'Tu pedido quedó pagado. Puedes verlo en tu perfil.'],
+  RECHAZADO: ['Rechazado', 'El pago fue rechazado', 'No se hizo el cobro. Tus piezas siguen en el carrito para que lo intentes de nuevo.'],
   ANULADO: ['Anulado', 'El pago fue anulado', 'Este pedido no quedó pagado.'],
   ERROR: ['Error', 'No se pudo procesar el pago', 'Tus piezas siguen en el carrito. Inténtalo de nuevo en unos minutos.'],
 };
@@ -95,80 +94,44 @@ function openCheckout() {
           <label>Ciudad<input name="city" required maxlength="80" autocomplete="address-level2"></label>
         </div>
         <div class="drawer-foot">${totals()}
-          ${shopConfig.payments ? (shopConfig.sandbox ? '<p class="note">Pagos en modo de prueba: no se cobra dinero real.</p>' : '') : '<p class="note">Los pagos en línea todavía no están configurados.</p>'}
-          <button class="btn btn-light btn-wide" type="submit" ${shopConfig.payments ? '' : 'disabled'}>Pagar con Wompi</button>
+          <p class="note">${shopConfig.payments ? 'El pago es simulado: no se cobra dinero ni se piden datos bancarios.' : 'Los pagos en línea todavía no están disponibles.'}</p>
+          <button class="btn btn-light btn-wide" type="submit" ${shopConfig.payments ? '' : 'disabled'}>Continuar al pago</button>
         </div>
       </form>`, 'drawer');
     $('#back-to-cart').onclick = () => transition('sheet-back', renderCart);
     $('#checkout-form').onsubmit = event => {
       event.preventDefault();
       const data = Object.fromEntries(new FormData(event.currentTarget));
-      busy(event.submitter, () => pay(data));
+      busy(event.submitter, async () => openSimulatedPayment(await send('/api/orders', 'POST', data)));
     };
   };
   transition('sheet-next', render);
 }
 
-async function pay(data) {
-  const { order, checkout } = await send('/api/orders', 'POST', data);
-  try { await loadWidget(); } catch { openWebCheckout(checkout); return; }
-  const widget = new WidgetCheckout({
-    currency: checkout.currency, amountInCents: checkout.amountInCents, reference: checkout.reference,
-    publicKey: checkout.publicKey, signature: { integrity: checkout.signature },
-    ...(checkout.redirectUrl ? { redirectUrl: checkout.redirectUrl } : {}),
-    customerData: { email: checkout.email, fullName: data.name },
-  });
-  closeModal();
-  widget.open(result => showOrderStatus(order.reference, result?.transaction?.id));
-}
-
-function loadWidget() {
-  if (window.WidgetCheckout) return Promise.resolve();
-  return new Promise((resolve, reject) => {
-    const script = document.createElement('script');
-    script.src = WOMPI_WIDGET;
-    script.onload = () => window.WidgetCheckout ? resolve() : reject(new Error('Widget no disponible'));
-    script.onerror = () => { script.remove(); reject(new Error('Widget no disponible')); };
-    document.head.append(script);
+// El servidor aplica el resultado elegido como lo haría una pasarela: estado, inventario y carrito.
+function openSimulatedPayment(order) {
+  const outcomes = [['APPROVED', 'Aprobar pago'], ['DECLINED', 'Rechazar pago'], ['VOIDED', 'Anular pago'], ['ERROR', 'Simular un error']];
+  transition('sheet-next', () => {
+    openModal(`<h2 id="modal-title">Pago simulado</h2>
+      <p class="modal-sub">Elige cómo termina el pago de este pedido. No se cobra dinero.</p>
+      <div class="drawer-scroll">${orderView(order)}</div>
+      <div class="drawer-foot">${outcomes.map(([result, label], index) => `<button class="btn ${index ? 'btn-glass' : 'btn-light'} btn-wide" data-result="${result}">${label}</button>`).join('')}</div>`, 'drawer');
+    $$('[data-result]').forEach(button => button.onclick = () => busy(button, async () => {
+      showOrderStatus(await send(`/api/orders/${encodeURIComponent(order.reference)}/simulated-payment`, 'POST', { result: button.dataset.result }));
+      await Promise.all([loadCart(), loadProducts()]);
+    }));
   });
 }
 
-// Página de pago de Wompi, por si el navegador bloquea el widget.
-function openWebCheckout(checkout) {
-  const form = document.createElement('form');
-  form.action = WOMPI_CHECKOUT;
-  form.method = 'GET';
-  const fields = { 'public-key': checkout.publicKey, currency: checkout.currency, 'amount-in-cents': checkout.amountInCents, reference: checkout.reference, 'signature:integrity': checkout.signature, 'customer-data:email': checkout.email };
-  if (checkout.redirectUrl) fields['redirect-url'] = checkout.redirectUrl;
-  for (const [name, value] of Object.entries(fields)) form.append(Object.assign(document.createElement('input'), { type: 'hidden', name, value }));
-  document.body.append(form);
-  form.submit();
-}
-
-/* El resultado siempre se lee del servidor, que lo recibe firmado de Wompi. */
-async function showOrderStatus(reference, transactionId) {
-  const path = `/api/orders/${encodeURIComponent(reference)}`;
-  const draw = order => {
-    const [, title, message] = STATUS[order.status];
-    openModal(`<div class="order-result ${order.status.toLowerCase()}"><span class="result-mark" aria-hidden="true"></span><h2 id="modal-title">${title}</h2><p class="modal-sub">${message}</p></div>${orderView(order)}<button class="btn btn-light btn-wide" id="status-close">Volver a la tienda</button>`, 'status');
-    $('#status-close').onclick = closeModal;
-  };
-  try {
-    let order = await (transactionId ? send(`${path}/verify`, 'POST', { transactionId }) : api(path));
-    draw(order);
-    for (let attempt = 0; order.status === 'PENDIENTE' && attempt < 12; attempt++) {
-      await new Promise(resolve => setTimeout(resolve, 2000 + attempt * 1000));
-      if (!modalIs('status')) return;
-      order = await (transactionId ? send(`${path}/verify`, 'POST', { transactionId }) : api(path));
-      if (order.status !== 'PENDIENTE' && modalIs('status')) draw(order);
-    }
-    if (order.status !== 'PENDIENTE') await Promise.all([loadCart(), loadProducts()]);
-  } catch (error) { toast(error.message); }
+function showOrderStatus(order) {
+  const [, title, message] = STATUS[order.status];
+  openModal(`<div class="order-result ${order.status.toLowerCase()}"><span class="result-mark" aria-hidden="true"></span><h2 id="modal-title">${title}</h2><p class="modal-sub">${message}</p></div>${orderView(order)}<button class="btn btn-light btn-wide" id="status-close">Volver a la tienda</button>`, 'status');
+  $('#status-close').onclick = closeModal;
 }
 
 function orderView(order) {
   const date = new Date(order.createdAt).toLocaleString('es-CO', { dateStyle: 'medium', timeStyle: 'short' });
-  return `<article class="order"><header><div><strong>${money(order.total)}</strong><small>${safe(order.reference)}<br>${date}</small></div><span class="order-status ${order.status.toLowerCase()}">${STATUS[order.status][0]}</span></header>
+  return `<article class="order"><header><div><strong>${money(order.total)}</strong><small>${safe(order.reference)}<br>${date}${order.simulated ? '<br>Pago simulado' : ''}</small></div><span class="order-status ${order.status.toLowerCase()}">${STATUS[order.status][0]}</span></header>
     <ul class="summary">${order.items.map(item => `<li><span>${item.qty} × ${safe(item.name)}, talla ${safe(item.size)}</span><span>${money(item.subtotal)}</span></li>`).join('')}</ul>
     ${order.customer ? `<p class="order-customer">${safe(order.customer.name)}, ${safe(order.customer.phone)}<br>${safe(order.customer.address)}, ${safe(order.customer.city)}<br>${safe(order.customer.email)}</p>` : ''}
     ${order.inventory === 'FALTANTE' ? '<p class="note alert">Pagado sin unidades suficientes. El inventario no se descontó: contacta al cliente para reponer o devolver el dinero.</p>' : ''}</article>`;
