@@ -1,0 +1,14 @@
+{% extends 'panel/base.html' %}
+{% import 'componentes.html' as ui %}
+{% block nombre %}Envío{% endblock %}
+{% block panel %}
+<h1>Envío</h1>
+{% if tarifa %}<p>El cliente ve: “{{ ui.tarifa_envio(tarifa) }}”</p>
+{% else %}<p class="aviso atencion">Todavía no hay tarifa. Mientras tanto el envío no se suma al total y no se puede cobrar con Wompi.</p>{% endif %}
+<form class="formulario" method="post">
+  <label class="campo">Costo del envío, en pesos<input type="number" name="price" min="0" max="1000000" step="1" inputmode="numeric" value="{{ datos.price if datos.price is not none else '' }}" required><span class="detalle">Un solo valor para todo el país. Escribe 0 si siempre es gratis.</span></label>
+  <label class="campo">Gratis desde, en pesos (opcional)<input type="number" name="free_from" min="1" max="100000000" step="1" inputmode="numeric" value="{{ datos.free_from if datos.free_from is not none else '' }}"><span class="detalle">Cuenta el valor de las prendas. Vacío: el envío siempre se cobra.</span></label>
+  <p class="detalle">El cambio vale para los pedidos nuevos. Los que ya se hicieron conservan su total.</p>
+  <div class="guardar"><button class="boton">Guardar envío</button></div>
+</form>
+{% endblock %}

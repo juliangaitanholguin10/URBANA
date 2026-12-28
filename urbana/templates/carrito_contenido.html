@@ -1,0 +1,40 @@
+{# Las líneas del carrito: el mismo contenido para el panel lateral y la página. #}
+{% import 'componentes.html' as ui %}
+{% if carrito['items'] %}
+<ul class="lineas">
+  {% for item in carrito['items'] %}
+  <li class="linea" data-linea="{{ item.variantId }}" data-unidades="{{ item.qty }}" data-nombre="{{ item.name }}, talla {{ item.size }}">
+    {{ ui.foto(item.image, '', '6rem') }}
+    <div class="linea-datos">
+      <a href="/prenda/{{ item.slug }}">{{ item.name }}</a>
+      <span class="detalle">{{ item.price|pesos }} por unidad</span>
+      <label class="linea-talla"><span>Talla</span>
+        <select data-talla data-foco="talla-{{ item.variantId }}">
+          {% for talla in item.sizes %}<option value="{{ talla.id }}" {{ 'selected' if talla.id == item.variantId }} {{ 'disabled' if not talla.stock and talla.id != item.variantId }}>{{ talla.size }}{{ ', no disponible' if not talla.stock }}</option>{% endfor %}
+        </select>
+      </label>
+      <div class="cantidad" role="group" aria-label="Cantidad de {{ item.name }}">
+        <button type="button" data-cantidad="{{ item.qty - 1 }}" data-foco="menos-{{ item.variantId }}" aria-label="Quitar una unidad" {{ 'disabled' if item.qty <= 1 }}>−</button>
+        <span><span class="oculto">Cantidad: </span>{{ item.qty }}</span>
+        <button type="button" data-cantidad="{{ item.qty + 1 }}" data-foco="mas-{{ item.variantId }}" aria-label="Agregar una unidad" {{ 'disabled' if item.qty >= item.stock }}>+</button>
+      </div>
+    </div>
+    <div class="linea-fin"><strong>{{ item.subtotal|pesos }}</strong><button class="enlace" type="button" data-eliminar aria-label="Eliminar {{ item.name }}, talla {{ item.size }}">Eliminar</button></div>
+    {% if item.message %}
+    <p class="error">{{ item.message }}{% if 0 < item.stock < item.qty %} <button class="enlace" type="button" data-cantidad="{{ item.stock }}">Dejar {{ item.stock }}</button>{% endif %}</p>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ul>
+<div class="carrito-pie">
+  <div>{{ ui.costos(carrito) }}</div>
+  {% if not carrito.ready %}
+  <p class="error">{{ carrito.message or 'Ajusta las prendas marcadas para continuar.' }}</p>
+  <button class="boton ancho" disabled>Continuar con la compra</button>
+  {% else %}
+  <a class="boton ancho" href="/compra">Continuar con la compra</a>
+  {% endif %}
+</div>
+{% else %}
+<div class="vacio"><p>Tu carrito está vacío.</p><a class="boton" href="/prendas">Ver prendas</a></div>
+{% endif %}

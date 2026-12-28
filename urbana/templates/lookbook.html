@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% import 'componentes.html' as ui %}
+{% block titulo %}Lookbook | URBANA{% endblock %}
+{% block contenido %}
+<div class="pagina">
+  <h1>Lookbook</h1>
+  {% if looks %}
+  <ul class="colecciones looks">
+    {% for look in looks %}
+    <li><a href="/look/{{ look.slug }}"><span class="foto">{{ ui.foto(look.image, look.image_alt, '(min-width: 760px) 50vw, 100vw') }}</span><strong>{{ look.title }}</strong></a></li>
+    {% endfor %}
+  </ul>
+  {% else %}<p>Todavía no hay looks publicados.</p><p><a class="boton" href="/prendas">Ver todas las prendas</a></p>{% endif %}
+</div>
+{% endblock %}

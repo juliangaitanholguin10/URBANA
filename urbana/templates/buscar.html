@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% import 'componentes.html' as ui %}
+{% block titulo %}Buscar | URBANA{% endblock %}
+{% block contenido %}
+<div class="pagina">
+  <h1>Buscar</h1>
+  {{ ui.buscador() }}
+  {% if colecciones|selectattr('total')|list %}<section><h2>Colecciones</h2>{{ ui.colecciones(colecciones|selectattr('total')|list) }}</section>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+{% import 'componentes.html' as ui %}
+{% set persona = usuario() %}
+{% set titulo = {'PENDIENTE': 'Falta el pago', 'PAGADO': 'Compra confirmada', 'RECHAZADO': 'El pago fue rechazado', 'ANULADO': 'Pedido anulado', 'ERROR': 'No se pudo procesar el pago'}[pedido.status] %}
+{% if pedido.paying %}{% set titulo = 'Estamos confirmando tu pago' %}{% elif pedido.missing %}{% set titulo = 'Recibimos tu pago' %}{% endif %}
+{% set esperando = pedido.status == 'PENDIENTE' and not config.SIMULATED_PAYMENTS and (pedido.paying or fila.checkout_at) %}
+{% block titulo %}{{ titulo }} | URBANA{% endblock %}
+{% block cabeza %}<meta name="robots" content="noindex">{% endblock %}
+{% block contenido %}
+<div class="pagina dos-columnas" data-al-dia>
+  <div class="columna">
+    <h1>{{ titulo }}</h1>
+    {% if esperando %}<div class="columna" data-estado="/api/orders/{{ pedido.reference }}/estado" data-clave="{{ clave or '' }}" data-antes="{{ pedido.status }}{{ pedido.paying }}">{% endif %}
+    {% if pedido.paying %}
+      <p>El resultado puede tardar unos minutos. No vuelvas a pagar: esta página se actualiza sola.</p>
+      <p class="detalle">Si cerraste la página de tu banco sin terminar, espera a que el pago venza. Tus prendas siguen en el carrito.</p>
+    {% elif pedido.status == 'PENDIENTE' %}
+      {% if fila.reserved_until and fila.reserved_until > ahora %}<p>Apartamos tus prendas hasta el {{ fila.reserved_until|fecha }}.</p>
+      {% else %}<p>Tus prendas ya no están apartadas. Todavía puedes pagar si quedan unidades.</p>{% endif %}
+      {% if config.SIMULATED_PAYMENTS %}
+      <form class="pago" data-api="/api/orders/{{ pedido.reference }}/simulated-payment">
+        <h2>Pago simulado</h2>
+        <p class="detalle">Elige cómo termina el pago. No se cobra dinero.</p>
+        {% if clave %}<input type="hidden" name="key" value="{{ clave }}">{% endif %}
+        <p class="error" role="alert" hidden></p>
+        <button class="boton" name="result" value="APPROVED">Aprobar pago</button>
+        <button class="boton claro" name="result" value="DECLINED">Rechazar pago</button>
+        <button class="boton claro" name="result" value="VOIDED">Anular pago</button>
+        <button class="boton claro" name="result" value="ERROR">Simular un error</button>
+      </form>
+      {% elif config.WOMPI_PUBLIC_KEY %}
+      {% if esperando %}<p class="aviso">¿Ya pagaste? No pagues otra vez: estamos consultando el resultado.</p>{% endif %}
+      <form class="pago" data-api="/api/orders/{{ pedido.reference }}/checkout">
+        {% if clave %}<input type="hidden" name="key" value="{{ clave }}">{% endif %}
+        <p class="detalle">Pagas {{ pedido.total|pesos }} en la página de Wompi y luego vuelves aquí.</p>
+        <p class="error" role="alert" hidden></p>
+        <button class="boton">Ir a pagar</button>
+        <noscript><p class="aviso atencion">Activa JavaScript para pagar.</p></noscript>
+      </form>
+      {% else %}<p class="aviso atencion">Los pagos en línea todavía no están disponibles.</p>{% endif %}
+    {% elif pedido.missing %}
+      <p>Una de tus prendas se agotó antes de confirmar el pago. La tienda te contactará para cambiarla o devolverte el dinero.</p>
+    {% elif pedido.status == 'PAGADO' %}
+      <p>Recibimos tu pedido{{ ' con un pago simulado: no se cobró dinero' if pedido.simulated }}.</p>
+    {% elif pedido.status == 'ANULADO' and fila.paid_transaction_id and not pedido.simulated %}
+      <p>El pago se anuló. Cuándo ves el dinero de vuelta depende de tu banco.</p>
+    {% elif pedido.status == 'ANULADO' %}
+      <p>Este pedido no se puede pagar. {{ 'Las unidades volvieron a la tienda.' if pedido.simulated else 'Si hiciste otro después, ese es el que vale.' }}</p>
+      <a class="boton" href="/carrito">Ver carrito</a>
+    {% else %}
+      <p>{{ 'Si ves un cobro en tu banco, consulta a la tienda antes de pagar otra vez.' if pedido.status == 'ERROR' and not config.SIMULATED_PAYMENTS else 'No se hizo ningún cobro.' }} Tus prendas siguen en el carrito.</p>
+      <a class="boton" href="/compra">Volver a intentar</a>
+    {% endif %}
+    {% if esperando %}</div>{% endif %}
+
+    {% if clave and not fila.user_id %}
+    <section class="guardar-pedido">
+      <h2>Guarda este pedido</h2>
+      <p>No enviamos correos. Para consultarlo después necesitas este enlace. Quien lo tenga puede ver tus datos de entrega.</p>
+      <button class="boton claro" type="button" data-copiar="{{ request.base_url }}">Copiar enlace</button>
+      {% if persona %}
+      <form data-api="/api/orders/{{ pedido.reference }}/account">
+        <input type="hidden" name="key" value="{{ clave }}">
+        <p class="error" role="alert" hidden></p>
+        <button class="boton claro">Guardar en mi cuenta</button>
+      </form>
+      {% elif pedido.status == 'PAGADO' %}
+      <form class="columna" data-api="/api/auth/register">
+        <h3>Crear cuenta con este pedido</h3>
+        <input type="hidden" name="reference" value="{{ pedido.reference }}"><input type="hidden" name="key" value="{{ clave }}">
+        <input type="hidden" name="name" value="{{ fila.ship_name }}">
+        <label class="campo">Correo<input name="email" type="email" autocomplete="email" maxlength="254" value="{{ fila.email }}" required></label>
+        <label class="campo">Contraseña<input name="password" type="password" autocomplete="new-password" minlength="8" aria-describedby="clave" required><span class="detalle" id="clave">Mínimo 8 caracteres.</span></label>
+        <p class="error" role="alert" hidden></p>
+        <button class="boton">Crear cuenta</button>
+        <p><a href="/entrar?volver={{ request.path }}">Ya tengo cuenta</a></p>
+      </form>
+      {% endif %}
+    </section>
+    {% elif persona and fila.user_id == persona.id %}
+    <p><a href="/cuenta">Ver todos tus pedidos</a></p>
+    {% endif %}
+  </div>
+
+  <section class="resumen" aria-labelledby="titulo-resumen">
+    <h2 id="titulo-resumen">Tu pedido</h2>
+    <p class="detalle">{{ pedido.reference }}<br>{{ fila.created_at|fecha }}</p>
+    {{ ui.resumen(pedido) }}
+    <h3>Entrega</h3>
+    <p>{{ fila.ship_name }}<br>{{ fila.ship_address }}, {{ fila.ship_city }}<br>{{ fila.ship_phone }}<br>{{ fila.email }}</p>
+  </section>
+</div>
+{% endblock %}

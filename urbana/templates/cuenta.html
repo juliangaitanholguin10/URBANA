@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% set persona = usuario() %}
+{% block titulo %}Tu cuenta | URBANA{% endblock %}
+{% block cabeza %}<meta name="robots" content="noindex">{% endblock %}
+{% block contenido %}
+<div class="pagina" data-al-dia>
+  <div class="encabezado">
+    <h1>Tu cuenta</h1>
+    <form data-api="/api/auth/logout" data-listo="/"><button class="enlace">Cerrar sesión</button><p class="error" role="alert" hidden></p></form>
+  </div>
+  <p>{{ persona.name }}<br>{{ persona.email }}</p>
+  {% if persona.role == 'organizer' %}
+  <p><a class="boton" href="/panel">Abrir panel</a></p>
+  <section>
+    <form class="columna" data-api="/api/owner/profile" data-metodo="PATCH">
+      <h2>Cambiar correo o contraseña</h2>
+      <label class="campo">Correo<input name="email" type="email" autocomplete="email" maxlength="254" value="{{ persona.email }}" required></label>
+      <label class="campo">Contraseña nueva (opcional)<input name="password" type="password" autocomplete="new-password" minlength="8"></label>
+      <label class="campo">Contraseña actual<input name="currentPassword" type="password" autocomplete="current-password" required></label>
+      <p class="error" role="alert" hidden></p>
+      <button class="boton">Guardar cambios</button>
+    </form>
+  </section>
+  {% endif %}
+  <section>
+    <h2>Tus pedidos</h2>
+    {% if pedidos %}
+    <ul class="mis-pedidos">
+      {% for pedido in pedidos %}
+      <li><a href="/pedido/{{ pedido.reference }}">
+        <span>{% for item in pedido['items'] %}{{ item.qty }} × {{ item.name }}, talla {{ item.size }}{{ '' if loop.last else '<br>'|safe }}{% endfor %}</span>
+        <span><strong>{{ pedido.total|pesos }}</strong><br><span class="detalle">{{ 'Confirmando el pago' if pedido.paying else pedido.status|estado_pedido }}</span></span>
+      </a></li>
+      {% endfor %}
+    </ul>
+    {% else %}<p>Cuando compres, verás tus pedidos aquí.</p>{% endif %}
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% import 'componentes.html' as ui %}
+{% set persona = usuario() %}
+{% block titulo %}Compra | URBANA{% endblock %}
+{% block cabeza %}<meta name="robots" content="noindex">{% endblock %}
+{% block contenido %}
+<div class="pagina dos-columnas" data-al-dia>
+  <form class="columna" data-api="/api/orders">
+    <h1>Compra</h1>
+    <input type="hidden" name="requestKey" value="{{ solicitud }}">
+    <h2>Contacto</h2>
+    {% if persona %}<p>{{ persona.email }}</p>
+    {% else %}
+    <label class="campo">Correo<input name="email" type="email" autocomplete="email" maxlength="254" value="{{ datos.email or '' }}" required></label>
+    <p class="detalle">No necesitas una cuenta. Si ya tienes una, <a href="/entrar?volver=/compra">inicia sesión</a>.</p>
+    {% endif %}
+    <h2>Entrega</h2>
+    <label class="campo">Nombre completo<input name="name" autocomplete="name" maxlength="80" value="{{ datos.ship_name or (persona.name if persona else '') }}" required></label>
+    <label class="campo">Teléfono<input name="phone" type="tel" autocomplete="tel" maxlength="30" value="{{ datos.ship_phone or '' }}" required></label>
+    <label class="campo">Dirección<input name="address" autocomplete="street-address" maxlength="200" value="{{ datos.ship_address or '' }}" required></label>
+    <label class="campo">Ciudad<input name="city" autocomplete="address-level2" maxlength="80" value="{{ datos.ship_city or '' }}" required></label>
+    <p class="error" role="alert" hidden></p>
+    {% if pagos_abiertos %}
+    <p class="detalle">Al continuar apartamos tus prendas 15 minutos. {{ 'El pago es simulado: no se cobra dinero.' if config.SIMULATED_PAYMENTS else 'Pagas en la página de Wompi.' }}</p>
+    <button class="boton">Continuar al pago</button>
+    <noscript><p class="aviso atencion">Activa JavaScript para comprar.</p></noscript>
+    {% else %}
+    <p class="aviso atencion">Los pagos en línea todavía no están disponibles.</p>
+    <button class="boton" disabled>Continuar al pago</button>
+    {% endif %}
+  </form>
+  <section class="resumen" aria-labelledby="titulo-resumen">
+    <div class="encabezado"><h2 id="titulo-resumen">Resumen</h2><a href="/carrito">Editar carrito</a></div>
+    {{ ui.resumen(carrito) }}
+  </section>
+</div>
+{% endblock %}

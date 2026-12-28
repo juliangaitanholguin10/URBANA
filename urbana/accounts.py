@@ -1,21 +1,15 @@
-import re
 import uuid
 
 from flask import Blueprint, jsonify
 from pymysql.err import IntegrityError
 
+from .cart import fusionar, olvidar_invitado
 from .db import fetch_one, run
-from .security import (ApiError, current_user, end_session, hash_password, json_body, owner_required,
+from .orders import enlazar_pedido
+from .security import (EMAIL, ApiError, count_attempt, current_user, end_other_sessions, end_session, hash_password, json_body, owner_required,
                        password_matches, public_user, start_session, text)
 
 bp = Blueprint('accounts', __name__, url_prefix='/api')
-EMAIL = re.compile(r'^\S+@\S+\.\S+$')
-
-
-@bp.get('/session')
-def session():
-    user = current_user()
-    return jsonify(user=public_user(user) if user else None)
 
 
 @bp.post('/auth/register')
@@ -31,20 +25,26 @@ def register():
             (user['id'], name, email, salt, digest, 'customer'))
     except IntegrityError:
         raise ApiError('Ese correo ya está registrado.', 409)
-    return start_session(user)
+    # Quien acaba de comprar sin cuenta guarda ese pedido con la clave de su enlace, nunca por el correo.
+    enlazar_pedido(user['id'], data.get('reference'), data.get('key'))
+    return start_session(user, notices=fusionar(user['id']))
 
 
 @bp.post('/auth/login')
 def login():
     data = json_body()
-    account = fetch_one('SELECT * FROM users WHERE email = %s', (text(data.get('email'), 254).lower(),))
+    email = text(data.get('email'), 254).lower()
+    forget_attempts = count_attempt(email)
+    account = fetch_one('SELECT * FROM users WHERE email = %s', (email,))
     if not account or not password_matches(str(data.get('password') or ''), account):
         raise ApiError('Correo o contraseña incorrectos.', 401)
-    return start_session(account)
+    forget_attempts()
+    return start_session(account, notices=fusionar(account['id']))
 
 
 @bp.post('/auth/logout')
 def logout():
+    olvidar_invitado()
     return end_session()
 
 
@@ -64,4 +64,6 @@ def owner_profile():
         run('UPDATE users SET email=%s, salt=%s, password_hash=%s WHERE id=%s', (email, salt, digest, account['id']))
     except IntegrityError:
         raise ApiError('Ese correo ya está en uso.', 409)
+    if new_password:
+        end_other_sessions(account['id'])
     return jsonify(user=public_user({**account, 'email': email}))

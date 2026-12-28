@@ -1,0 +1,23 @@
+{% extends 'panel/base.html' %}
+{% import 'panel/partes.html' as partes %}
+{% block nombre %}{{ row.name or 'Crear guía' }}{% endblock %}
+{% macro valor(campo, guardado) %}{{ enviado[campo] if enviado else (guardado if guardado is not none else '') }}{% endmacro %}
+{% block panel %}
+<h1>{{ row.name or 'Crear guía' }}</h1>
+<form class="formulario ancho" method="post">
+  <label class="campo">Nombre<input name="name" value="{{ valor('name', guia.name) }}" maxlength="80" placeholder="Camisetas oversized" required></label>
+  <label class="campo">Cómo se mide<textarea name="instructions" rows="3" maxlength="1000" placeholder="Con la prenda extendida sobre una mesa. Pecho: de axila a axila.">{{ valor('instructions', guia.instructions) }}</textarea></label>
+  <div class="medidas" tabindex="0" role="region" aria-label="Tabla de medidas">
+    <table class="editable">
+      <caption>Medidas en centímetros</caption>
+      <thead><tr><th scope="col">Talla</th>{% for c in range(COLUMNAS_GUIA) %}<th scope="col"><input name="columna-{{ c }}" value="{{ valor('columna-%d'|format(c), guia.columns[c] if c < guia.columns|length else none) }}" maxlength="30" placeholder="{{ ['Pecho', 'Largo', 'Hombro', 'Manga', ''][c] }}" aria-label="Medida {{ c + 1 }}"></th>{% endfor %}</tr></thead>
+      <tbody>{% for f in range(FILAS_GUIA) %}{% set fila = guia.rows[f] if f < guia.rows|length else none %}<tr>
+        <th scope="row"><input name="talla-{{ f }}" value="{{ valor('talla-%d'|format(f), fila.size if fila else none) }}" maxlength="12" aria-label="Talla de la fila {{ f + 1 }}"></th>
+        {% for c in range(COLUMNAS_GUIA) %}<td><input inputmode="decimal" name="medida-{{ f }}-{{ c }}" value="{{ valor('medida-%d-%d'|format(f, c), fila['values'][c] if fila and c < fila['values']|length else none) }}" maxlength="8" aria-label="Fila {{ f + 1 }}, medida {{ c + 1 }}"></td>{% endfor %}
+      </tr>{% endfor %}</tbody>
+    </table>
+  </div>
+  <div class="guardar"><button class="boton">Guardar guía</button></div>
+</form>
+{% if row.id %}{{ partes.eliminar('/panel/medidas/' ~ row.id, 'guía', 'Las prendas que la usan quedan sin guía.') }}{% endif %}
+{% endblock %}

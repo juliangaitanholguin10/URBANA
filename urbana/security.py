@@ -1,15 +1,24 @@
 import hashlib
 import hmac
+import ipaddress
+import re
 import secrets
 import time
+from datetime import timedelta
 from functools import wraps
+from urllib.parse import urlparse
 
 from flask import current_app, g, jsonify, request
 
-from .db import fetch_one, run
+from .db import fetch_one, retry_deadlock, run
 
 COOKIE = 'urbana_session'
+EMAIL = re.compile(r'^\S+@\S+\.\S+$')
 SESSION_SECONDS = 7 * 24 * 60 * 60
+ATTEMPT_WINDOW = timedelta(minutes=15)
+ATTEMPTS_PER_ACCOUNT = 5
+# Más alto porque muchos celulares comparten una misma IP.
+ATTEMPTS_PER_IP = 50
 
 
 class ApiError(Exception):
@@ -35,8 +44,20 @@ def public_user(user):
     return {key: user[key] for key in ('id', 'name', 'email', 'role')}
 
 
-def _token_hash(token):
+def token_hash(token):
     return hashlib.sha256(token.encode()).hexdigest()
+
+
+def client_ip():
+    """IP de quien visita. En IPv6 cada casa recibe millones de direcciones: se cuenta la red /64."""
+    address = request.remote_addr or ''
+    if ':' not in address:
+        return address
+    try:
+        found = ipaddress.IPv6Address(address.split('%')[0])
+    except ValueError:
+        return address[:45]
+    return str(found.ipv4_mapped or ipaddress.IPv6Network((found, 64), strict=False).network_address)
 
 
 def current_user():
@@ -44,17 +65,17 @@ def current_user():
         token = request.cookies.get(COOKIE)
         g.user = token and fetch_one(
             'SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = %s AND s.expires_at > %s',
-            (_token_hash(token), int(time.time() * 1000))) or None
+            (token_hash(token), int(time.time() * 1000))) or None
     return g.user
 
 
-def start_session(user):
+def start_session(user, **extra):
     token, now = secrets.token_urlsafe(32), int(time.time() * 1000)
     run('DELETE FROM sessions WHERE expires_at < %s', (now,))
     run('INSERT INTO sessions (token_hash,user_id,expires_at) VALUES (%s,%s,%s)',
-        (_token_hash(token), user['id'], now + SESSION_SECONDS * 1000))
-    response = jsonify(user=public_user(user))
-    response.set_cookie(COOKIE, token, max_age=SESSION_SECONDS, httponly=True, samesite='Strict',
+        (token_hash(token), user['id'], now + SESSION_SECONDS * 1000))
+    response = jsonify(user=public_user(user), **extra)
+    response.set_cookie(COOKIE, token, max_age=SESSION_SECONDS, httponly=True, samesite='Lax',
                         secure=current_app.config['SECURE_COOKIES'])
     return response
 
@@ -62,10 +83,42 @@ def start_session(user):
 def end_session():
     token = request.cookies.get(COOKIE)
     if token:
-        run('DELETE FROM sessions WHERE token_hash = %s', (_token_hash(token),))
+        run('DELETE FROM sessions WHERE token_hash = %s', (token_hash(token),))
     response = jsonify(ok=True)
-    response.delete_cookie(COOKIE, httponly=True, samesite='Strict')
+    response.delete_cookie(COOKIE, httponly=True, samesite='Lax')
     return response
+
+
+def end_other_sessions(user_id):
+    """Cierra las demás sesiones de la cuenta: quien tenía la contraseña anterior queda fuera."""
+    run('DELETE FROM sessions WHERE user_id = %s AND token_hash <> %s', (user_id, token_hash(request.cookies[COOKIE])))
+
+
+def check_origin():
+    """Rechaza cambios pedidos desde otra página web. Complementa a la cookie Lax."""
+    if request.method in ('GET', 'HEAD', 'OPTIONS'):
+        return
+    origin = request.headers.get('Origin')
+    foreign = urlparse(origin).netloc != request.host if origin else request.headers.get('Sec-Fetch-Site', 'none') not in ('same-origin', 'none')
+    if foreign:
+        raise ApiError('La solicitud vino de otra página. Vuelve a intentarlo desde la tienda.', 403)
+
+
+@retry_deadlock
+def count_attempt(email):
+    """Anota un intento de inicio de sesión y frena al que ya falló demasiado. Devuelve cómo borrarlo si acierta."""
+    from .inventario import ahora
+    now, email_hash, ip = ahora(), token_hash(email), client_ip()
+    since = now - ATTEMPT_WINDOW
+    run('DELETE FROM login_attempts WHERE created_at <= %s', (since,))
+    # Se anota antes de comprobar la clave: varios intentos a la vez también cuentan.
+    attempt = run('INSERT INTO login_attempts (email_hash,ip,created_at) VALUES (%s,%s,%s)', (email_hash, ip, now)).lastrowid
+    totals = fetch_one('SELECT COUNT(*) AS ip_total, COALESCE(SUM(email_hash = %s), 0) AS account_total '
+                       'FROM login_attempts WHERE ip = %s AND created_at > %s', (email_hash, ip, since))
+    if totals['account_total'] > ATTEMPTS_PER_ACCOUNT or totals['ip_total'] > ATTEMPTS_PER_IP:
+        run('DELETE FROM login_attempts WHERE id = %s', (attempt,))
+        raise ApiError('Demasiados intentos. Espera 15 minutos y vuelve a intentarlo.', 429)
+    return retry_deadlock(lambda: run('DELETE FROM login_attempts WHERE email_hash = %s AND ip = %s', (email_hash, ip)))
 
 
 def login_required(message='Inicia sesión para continuar.'):

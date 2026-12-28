@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% import 'componentes.html' as ui %}
+{% block titulo %}Prenda no disponible | URBANA{% endblock %}
+{% block contenido %}
+<section class="mensaje">
+  <h1>Esta prenda ya no está publicada</h1>
+  <a class="boton" href="{{ '/coleccion/' ~ coleccion.slug if coleccion else '/prendas' }}">{{ 'Ver colección ' ~ coleccion.name if coleccion else 'Ver todas las prendas' }}</a>
+</section>
+{% if relacionadas %}
+<div class="pagina"><h2 class="oculto">Prendas de la misma colección</h2><div class="lista">{% for prenda in relacionadas %}{{ ui.tarjeta(prenda) }}{% endfor %}</div></div>
+{% endif %}
+{% endblock %}

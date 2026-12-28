@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+{% import 'componentes.html' as ui %}
+{% block titulo %}{{ prenda.name }} | URBANA{% endblock %}
+{% block cabeza %}
+<meta name="description" content="{{ (prenda.description or prenda.name)|truncate(155) }}">
+<meta property="og:type" content="product">
+<meta property="og:title" content="{{ prenda.name }}, {{ prenda.price|pesos }}">
+<meta property="og:image" content="{{ prenda.image if prenda.image.startswith('http') else request.host_url.rstrip('/') ~ prenda.image }}">
+<script src="/js/ficha.js" type="module"></script>
+{% endblock %}
+{% block contenido %}
+<article class="ficha">
+  <div class="galeria" {% if prenda.gallery %}tabindex="0" role="region" aria-label="Fotos de {{ prenda.name }}"{% endif %}>
+    {% for url in [prenda.image] + prenda.gallery %}
+    {{ ui.foto(url, prenda.name if loop.first else '%s, foto %d'|format(prenda.name, loop.index), '(min-width: 860px) 55vw, 100vw', principal=loop.first) }}
+    {% endfor %}
+  </div>
+
+  <div class="compra">
+    <header>
+      {% if coleccion %}<a class="detalle" href="/coleccion/{{ coleccion.slug }}">{{ coleccion.name }}</a>{% endif %}
+      <h1>{{ prenda.name }}</h1>
+      <p class="precio">{{ prenda.price|pesos }}</p>
+    </header>
+
+    {% if abre %}
+    <p class="aviso">Sale a la venta el {{ abre|fecha }}. {{ ui.cuenta_regresiva(abre, ahora) }}{% if lanzamiento %} <a href="/drop/{{ lanzamiento.slug }}">Ver {{ lanzamiento.name }}</a>{% endif %}</p>
+    {% elif maximo %}
+    <p class="aviso">Durante este drop puedes llevar máximo {{ maximo }} unidades de esta prenda.{% if lanzamiento %} <a href="/drop/{{ lanzamiento.slug }}">Ver {{ lanzamiento.name }}</a>{% endif %}</p>
+    {% endif %}
+
+    {% call ui.comprar(prenda, abre) %}
+      {% if guia %}<button class="enlace" type="button" data-abrir-guia aria-haspopup="dialog">Guía de medidas</button>{% endif %}
+    {% endcall %}
+
+    {% if prenda.description %}<p class="lectura">{{ prenda.description }}</p>{% endif %}
+    {% if cuidado %}<div><h2>Cuidado</h2><p class="lectura">{{ cuidado }}</p></div>{% endif %}
+    {% if prenda.shipping or tarifa %}<div><h2>Envío</h2>{% if tarifa %}<p>{{ ui.tarifa_envio(tarifa) }}</p>{% endif %}{% if prenda.shipping %}<p class="lectura">{{ prenda.shipping }}</p>{% endif %}</div>{% endif %}
+  </div>
+</article>
+
+{% if guia %}
+<dialog class="ventana" id="guia" aria-labelledby="titulo-guia">
+  <div class="encabezado"><h2 id="titulo-guia">Guía de medidas</h2><button class="icono" type="button" data-cerrar-guia aria-label="Cerrar guía"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg></button></div>
+  {{ ui.guia_medidas(guia) }}
+</dialog>
+{% endif %}
+
+<div class="pagina">
+  <section class="resenas" id="resenas">
+    {% if resenas %}
+    <h2>Reseñas</h2>
+    <p class="detalle">{{ '%.1f'|format(resenas|map(attribute='rating')|sum / resenas|length)|replace('.', ',') }} de 5, {{ resenas|length }} {{ 'reseña' if resenas|length == 1 else 'reseñas' }}</p>
+    <ul>{% for resena in resenas %}<li><strong>{{ resena.name }}</strong> <span class="detalle">{{ resena.rating }} de 5</span><p>{{ resena.text }}</p></li>{% endfor %}</ul>
+    {% endif %}
+    {% if usuario() %}
+    <details>
+      <summary class="enlace">Escribir una reseña</summary>
+      <form class="columna" data-api="/api/products/{{ prenda.id }}/reviews">
+        <label class="campo">Calificación<select name="rating"><option value="5">5 de 5</option><option value="4">4 de 5</option><option value="3">3 de 5</option><option value="2">2 de 5</option><option value="1">1 de 5</option></select></label>
+        <label class="campo">Reseña<textarea name="text" rows="4" maxlength="400" required></textarea></label>
+        <p class="error" role="alert" hidden></p>
+        <button class="boton">Publicar reseña</button>
+      </form>
+    </details>
+    {% else %}
+    <p><a href="/entrar?volver={{ request.path }}">Inicia sesión para escribir una reseña</a></p>
+    {% endif %}
+  </section>
+  {% if relacionadas %}
+  <section><h2>Más de {{ coleccion.name }}</h2><div class="lista">{% for prenda in relacionadas %}{{ ui.tarjeta(prenda) }}{% endfor %}</div></section>
+  {% endif %}
+</div>
+{% endblock %}

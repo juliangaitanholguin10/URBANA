@@ -1,0 +1,27 @@
+{% extends 'panel/base.html' %}
+{% import 'panel/partes.html' as partes %}
+{% block nombre %}{{ row.name or 'Crear colección o drop' }}{% endblock %}
+{% set drop = datos.tipo == 'drop' if datos.tipo else row.opens_at %}
+{% block panel %}
+<div class="encabezado"><h1>{{ row.name or 'Crear colección o drop' }}</h1>{% if row.published %}<a href="/{{ 'drop' if row.opens_at else 'coleccion' }}/{{ row.slug }}">Ver en la tienda</a>{% endif %}</div>
+<form class="formulario" method="post" enctype="multipart/form-data">
+  <label class="campo">Nombre<input name="name" value="{{ datos.name or '' }}" maxlength="80" required></label>
+  <label class="campo">Descripción<textarea name="description" rows="3" maxlength="400">{{ datos.description or '' }}</textarea></label>
+  <fieldset>
+    <legend>Tipo</legend>
+    <label class="casilla"><input type="radio" name="tipo" value="coleccion" {{ 'checked' if not drop }}>Colección, siempre a la venta</label>
+    <label class="casilla"><input type="radio" name="tipo" value="drop" {{ 'checked' if drop }}>Drop, abre en una fecha</label>
+    <div class="fechas">
+      <label class="campo">Apertura<input type="datetime-local" name="opens_at" value="{{ datos.opens_at if error else campo_bogota(row.opens_at) }}"></label>
+      <label class="campo">Cierre (opcional)<input type="datetime-local" name="closes_at" value="{{ datos.closes_at if error else campo_bogota(row.closes_at) }}"></label>
+      <p class="detalle">Hora de Bogotá. Mientras el drop está abierto, cada pedido lleva máximo 2 unidades de la misma prenda.</p>
+    </div>
+  </fieldset>
+  <label class="campo">Orden en el menú<input class="corto" type="number" min="0" max="999" name="position" value="{{ datos.position or 0 }}" required></label>
+  {{ partes.foto_unica(row) }}
+  {{ partes.prendas(prendas, posiciones) }}
+  {{ partes.publicar(datos, 'la colección o el drop') }}
+  <div class="guardar"><button class="boton">Guardar</button></div>
+</form>
+{% if row.id %}{{ partes.eliminar('/panel/colecciones/' ~ row.id, 'colección', 'Sus prendas siguen en la tienda. Si era un drop próximo, quedan a la venta de inmediato.') }}{% endif %}
+{% endblock %}

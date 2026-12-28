@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% import 'componentes.html' as ui %}
+{% block titulo %}{{ look.title }} | Lookbook URBANA{% endblock %}
+{% block cabeza %}
+<meta property="og:title" content="{{ look.title }} | Lookbook URBANA">
+<meta property="og:image" content="{{ look.image if look.image.startswith('http') else request.host_url.rstrip('/') ~ look.image }}">
+<script src="/js/ficha.js" type="module"></script>
+{% endblock %}
+{% block contenido %}
+<article class="ficha look">
+  <div class="galeria">{{ ui.foto(look.image, look.image_alt, '(min-width: 720px) 55vw, 100vw', principal=true) }}</div>
+  <div class="look-prendas">
+    <header><a class="detalle" href="/lookbook">Lookbook</a><h1>{{ look.title }}</h1></header>
+    {% for prenda in prendas %}
+    <section class="look-prenda">
+      <a class="look-foto" href="/prenda/{{ prenda.slug }}" tabindex="-1" aria-hidden="true">{{ ui.foto(prenda.image, '', '6rem') }}</a>
+      <div><h2><a href="/prenda/{{ prenda.slug }}">{{ prenda.name }}</a></h2><p class="precio">{{ prenda.price|pesos }}</p></div>
+      {% set abre = ventas[prenda.id].opens_at %}
+      {% if abre %}<p class="aviso">Sale a la venta el {{ abre|fecha }}.</p>
+      {% else %}{{ ui.comprar(prenda) }}{% endif %}
+    </section>
+    {% else %}<p>Las prendas de este look ya no están publicadas.</p>{% endfor %}
+  </div>
+</article>
+{% endblock %}

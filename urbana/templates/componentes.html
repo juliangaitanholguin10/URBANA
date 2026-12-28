@@ -1,0 +1,111 @@
+{# Piezas que comparten la lista, la ficha, los looks y el panel. #}
+
+{# Un celular de alta densidad no necesita tres puntos por píxel: con dos la foto se ve igual y pesa la mitad. #}
+{% macro foto(url, alt, sizes, principal=false) -%}
+<img src="{{ url }}"{% if url|srcset %} srcset="{{ url|srcset }}" sizes="{{ sizes|replace(', 100vw', ', (min-resolution: 2.5dppx) 60vw, 100vw')|replace(', 50vw', ', (min-resolution: 2.5dppx) 30vw, 50vw') }}"{% endif %} alt="{{ alt }}" width="800" height="1000" {{ 'fetchpriority=high' if principal else 'loading=lazy' }}>
+{%- endmacro %}
+
+{% macro estado(talla) -%}
+{% if not talla.counted %}Próximamente{% elif not talla.stock %}Agotada{% elif talla.stock <= 3 %}{{ 'Queda 1' if talla.stock == 1 else 'Quedan %d'|format(talla.stock) }}{% else %}Disponible{% endif %}
+{%- endmacro %}
+
+{# Ninguna talla viene elegida: elegir por el cliente termina en devoluciones. #}
+{% macro selector_tallas(prenda, abre=none) %}
+<fieldset class="tallas">
+  <legend>Talla</legend>
+  {% for talla in prenda.variants %}
+  <label class="talla{% if talla.stock and talla.stock <= 3 %} pocas{% endif %}">
+    <input type="radio" name="talla-{{ prenda.id }}" value="{{ talla.id }}" {{ 'disabled' if not talla.stock }}>
+    <span class="talla-nombre">{{ talla.size }}</span>
+    <span class="talla-estado">{{ 'Próximamente' if abre else estado(talla) }}</span>
+  </label>
+  {% endfor %}
+</fieldset>
+{% endmacro %}
+
+{# Tallas y botón de una prenda. Lo que se pase dentro queda entre los dos. #}
+{% macro comprar(prenda, abre=none) %}
+{% set por_contar = not prenda.variants|selectattr('counted')|list %}
+<form data-comprar>
+  {{ selector_tallas(prenda, abre) }}
+  <p class="error" data-falta-talla role="alert" hidden>Elige una talla.</p>
+  {{ caller() if caller }}
+  <div class="comprar-barra"><button class="boton ancho" {{ 'disabled' if not prenda.stock }}>{{ 'Próximamente' if abre or por_contar else 'Agregar al carrito' if prenda.stock else 'Agotada' }}</button></div>
+</form>
+{% endmacro %}
+
+{% macro resumen(compra) %}
+<ul class="resumen-lineas">
+  {% for item in compra['items'] %}<li>{{ foto(item.image, '', '4rem') }}<span>{{ item.name }}<br><span class="detalle">Talla {{ item.size }}, {{ item.qty }} {{ 'unidad' if item.qty == 1 else 'unidades' }}</span></span><span>{{ item.subtotal|pesos }}</span></li>{% endfor %}
+</ul>
+{{ costos(compra) }}
+{% endmacro %}
+
+{% macro costos(compra) %}
+{% if compra.shipping is not none %}
+<p class="costo"><span>Subtotal</span><span>{{ compra.subtotal|pesos }}</span></p>
+<p class="costo"><span>Envío</span><span>{{ compra.shipping|pesos if compra.shipping else 'Gratis' }}</span></p>
+{% endif %}
+<p class="total"><span>Total</span><strong>{{ compra.total|pesos }}</strong></p>
+{% if compra.missingForFree %}<p class="detalle">Agrega {{ compra.missingForFree|pesos }} para tener envío gratis.</p>{% endif %}
+{% endmacro %}
+
+{% macro tarifa_envio(tarifa) -%}
+{% if not tarifa.price %}Envío gratis.{% else %}Cuesta {{ tarifa.price|pesos }}{% if tarifa.free_from is not none %}. Gratis desde {{ tarifa.free_from|pesos }} en prendas{% endif %}.{% endif %}
+{%- endmacro %}
+
+{% macro cuenta_regresiva(abre, ahora) -%}
+<span data-abre="{{ abre.isoformat() }}Z" data-ahora="{{ ahora.isoformat() }}Z"></span>
+{%- endmacro %}
+
+{% macro tarjeta(prenda) %}
+{% set disponibles = prenda.variants|selectattr('stock')|map(attribute='size')|list %}
+<article class="tarjeta">
+  <div class="foto">{{ foto(prenda.image, '', '(min-width: 1100px) 25vw, (min-width: 760px) 33vw, 50vw') }}</div>
+  <h3><a href="/prenda/{{ prenda.slug }}">{{ prenda.name }}</a></h3>
+  <p class="precio">{{ prenda.price|pesos }}</p>
+  <p class="detalle">
+    {%- if prenda.opensAt %}Próximo drop
+    {%- elif disponibles %}<span class="oculto">Tallas disponibles: </span>{{ disponibles|join('  ') }}
+    {%- elif prenda.variants|selectattr('counted')|list %}Agotada
+    {%- else %}Próximamente{% endif -%}
+  </p>
+  {% if disponibles %}
+  <div class="rapida" role="group" aria-label="Agregar {{ prenda.name }} al carrito">
+    {% for talla in prenda.variants if talla.stock %}<button type="button" data-variante="{{ talla.id }}" aria-label="Agregar talla {{ talla.size }}">{{ talla.size }}</button>{% endfor %}
+  </div>
+  {% endif %}
+</article>
+{% endmacro %}
+
+{% macro colecciones(lista) %}
+<ul class="colecciones">
+  {% for coleccion in lista %}
+  <li><a href="/coleccion/{{ coleccion.slug }}">
+    <span class="foto">{% if coleccion.foto %}{{ foto(coleccion.foto, '', '(min-width: 760px) 33vw, 50vw') }}{% endif %}</span>
+    <strong>{{ coleccion.name }}</strong>
+    <span class="detalle">{{ coleccion.total }} {{ 'prenda' if coleccion.total == 1 else 'prendas' }}</span>
+  </a></li>
+  {% endfor %}
+</ul>
+{% endmacro %}
+
+{% macro buscador(q='') %}
+<form class="buscador" method="get" action="/buscar" role="search">
+  <label class="oculto" for="q">Buscar prendas</label>
+  <input id="q" name="q" type="search" value="{{ q }}" maxlength="80" placeholder="Nombre, categoría o colección" {{ 'autofocus' if not q }}>
+  <button class="boton">Buscar</button>
+</form>
+{% endmacro %}
+
+{# La tabla se puede recorrer con el teclado cuando no cabe en el celular. #}
+{% macro guia_medidas(guia) %}
+{% if guia.instructions %}<p class="lectura medidas-texto">{{ guia.instructions }}</p>{% endif %}
+<div class="medidas" tabindex="0" role="region" aria-label="Tabla de medidas">
+  <table>
+    <caption>Medidas en centímetros</caption>
+    <thead><tr><th scope="col">Talla</th>{% for columna in guia.columns %}<th scope="col">{{ columna }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for fila in guia.rows %}<tr><th scope="row">{{ fila.size }}</th>{% for valor in fila['values'] %}<td>{{ valor|string|replace('.', ',') }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+  </table>
+</div>
+{% endmacro %}

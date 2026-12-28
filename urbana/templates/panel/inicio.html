@@ -1,0 +1,26 @@
+{% extends 'panel/base.html' %}
+{% block nombre %}Prendas{% endblock %}
+{% block panel %}
+<div class="encabezado"><h1>Prendas</h1><a class="boton" href="/panel/prendas/nueva">Agregar prenda</a></div>
+<ul class="avisos">
+  {% if avisos.reloj %}<li class="aviso fallo">La hora de la tienda y la de MySQL no coinciden. Los drops pueden abrir a destiempo: revisa el reloj del servidor.</li>{% endif %}
+  {% if avisos.por_resolver %}<li class="aviso fallo"><a href="/panel/pedidos">{{ avisos.por_resolver }} {{ 'pago necesita' if avisos.por_resolver == 1 else 'pagos necesitan' }} que lo resuelvas</a></li>{% endif %}
+  {% if avisos.sin_revisar %}<li class="aviso fallo">Hay pagos sin consultar hace más de 15 minutos. Revisa que la tarea <code>conciliar_pagos.py</code> esté corriendo y que Wompi responda.</li>{% endif %}
+  {% if avisos.sin_envio %}<li class="aviso atencion"><a href="/panel/envio">Falta definir el costo de envío: hoy no se suma al total</a></li>{% endif %}
+  {% if avisos.por_contar %}<li class="aviso atencion"><a href="/panel/unidades">{{ avisos.por_contar }} {{ 'talla no se vende porque falta contarla' if avisos.por_contar == 1 else 'tallas no se venden porque falta contarlas' }}</a></li>{% endif %}
+  {% for drop in avisos.drops %}<li class="aviso {{ '' if drop.published else 'atencion' }}"><a href="/panel/colecciones/{{ drop.id }}">{{ drop.name }} abre el {{ drop.opens_at|fecha }}{{ '' if drop.published else ' y no está publicado' }}</a></li>{% endfor %}
+  {% if avisos.sin_guia %}<li class="aviso"><a href="/panel/medidas">{{ avisos.sin_guia }} {{ 'prenda no tiene' if avisos.sin_guia == 1 else 'prendas no tienen' }} guía de medidas</a></li>{% endif %}
+</ul>
+{% if prendas %}
+<ul class="filas">
+  {% for prenda in prendas %}
+  <li><a href="/panel/prendas/{{ prenda.id }}">
+    {% if prenda.image %}<img src="{{ prenda.image }}" srcset="{{ prenda.image|srcset }}" sizes="4rem" alt="" loading="lazy">{% else %}<span class="sin-imagen"></span>{% endif %}
+    <span><strong>{{ prenda.name }}</strong><span class="detalle">{{ prenda.variants|map(attribute='size')|join(', ') }}</span></span>
+    <span>{{ prenda.price|pesos }}</span>
+    <span class="detalle">{% if not prenda.published %}Sin publicar{% elif prenda.opensAt %}Próximo drop{% elif prenda.variants|rejectattr('counted')|list %}Por contar{% elif prenda.stock %}{{ prenda.stock }} disponibles{% else %}Agotada{% endif %}</span>
+  </a></li>
+  {% endfor %}
+</ul>
+{% else %}<p>Aún no hay prendas.</p>{% endif %}
+{% endblock %}

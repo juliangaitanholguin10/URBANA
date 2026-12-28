@@ -1,0 +1,7 @@
+{% extends 'panel/base.html' %}
+{% block nombre %}Looks{% endblock %}
+{% block panel %}
+<div class="encabezado"><h1>Looks</h1><a class="boton" href="/panel/looks/nuevo">Crear look</a></div>
+{% if looks %}<ul class="filas">{% for look in looks %}<li><a href="/panel/looks/{{ look.id }}"><img src="{{ look.image }}" srcset="{{ look.image|srcset }}" sizes="4rem" alt=""><span><strong>{{ look.title }}</strong></span><span class="detalle">{{ 'Publicado' if look.published else 'Sin publicar' }}</span></a></li>{% endfor %}</ul>
+{% else %}<p>Un look reúne varias prendas en una sola foto.</p>{% endif %}
+{% endblock %}
