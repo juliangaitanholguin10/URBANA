@@ -1,0 +1,19 @@
+{% extends 'panel/base.html' %}
+{% block nombre %}Correos{% endblock %}
+{% block panel %}
+<h1>Correos</h1>
+{% if not config.SMTP_HOST %}<p class="aviso atencion">La tienda no envía correos todavía. Falta configurar el proveedor en el archivo <code>.env</code>.</p>{% endif %}
+{% if correos %}
+<ul class="pedidos">
+  {% for correo in correos %}
+  <li>
+    <strong>{{ correo.subject }}</strong>
+    <p>{{ correo.recipient }}<br><span class="detalle">{{ correo.created_at|fecha }}. {% if correo.attempts >= intentos %}No se pudo entregar{% elif correo.attempts %}Se intentará de nuevo{% else %}Por salir{% endif %}{% if correo.last_error %} ({{ correo.last_error }}){% endif %}</span></p>
+    {% if correo.attempts >= intentos %}<form method="post" class="resolver"><input type="hidden" name="correo" value="{{ correo.id }}">
+      <p>Revisa que la dirección esté bien escrita. Si no lo está, contacta al cliente por teléfono.</p>
+      <div class="fila"><button class="boton claro" name="accion" value="reintentar">Reintentar</button><button class="boton claro" name="accion" value="quitar">Ya lo contacté</button></div></form>{% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% else %}<p>No hay correos pendientes.</p>{% endif %}
+{% endblock %}

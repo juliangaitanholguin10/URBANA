@@ -9,7 +9,7 @@ from datetime import timedelta
 
 from flask import Blueprint, abort, redirect, render_template, request
 
-from . import envio, inventario, politicas, reclamos
+from . import correo, envio, inventario, politicas, reclamos
 from .db import fetch_all, fetch_one, get_db, run, transaction
 from .orders import with_items
 from .pagos import sin_revisar
@@ -87,12 +87,15 @@ class fotos_nuevas:
 @bp.get('')
 def inicio():
     now = inventario.ahora()
+    rate = envio.tarifa()
     avisos = {
         'reloj': inventario.desfase_reloj() > inventario.DESFASE_MAXIMO,
         'por_contar': fetch_one('SELECT COUNT(*) AS n FROM variants v JOIN products p ON p.id = v.product_id WHERE v.stock IS NULL AND p.published = 1')['n'],
         'por_resolver': fetch_one('SELECT COUNT(*) AS n FROM payment_transactions WHERE issue IS NOT NULL AND resolved_at IS NULL')['n'],
         'sin_revisar': sin_revisar(),
-        'sin_envio': not envio.tarifa(),
+        'sin_envio': not rate,
+        'sin_plazo': rate and not rate['delivery_time'],
+        'correos': correo.atascados(),
         'reclamos': fetch_one("SELECT COUNT(*) AS n FROM claims WHERE status <> 'RESUELTO'")['n'],
         'sin_politicas': len(politicas.NOMBRES) - len(politicas.publicas()),
         'sin_guia': fetch_one('SELECT COUNT(*) AS n FROM products WHERE size_guide_id IS NULL AND published = 1')['n'],
@@ -428,7 +431,7 @@ def leer_tarifa():
         raise ApiError('Escribe cuánto cuesta el envío. Si siempre es gratis, escribe 0.')
     if free_from == 0:
         raise ApiError('Para que el envío siempre sea gratis, escribe 0 en el costo y deja vacío el monto.')
-    return price, free_from
+    return price, free_from, campo('delivery_time', 80).rstrip('.') or None
 
 
 def pesos_enteros(name, maximum):
@@ -445,7 +448,7 @@ def pesos_enteros(name, maximum):
 def pedidos():
     orders = lambda where, limit='': with_items(fetch_all(f'SELECT * FROM orders WHERE id {where} IN (SELECT order_id FROM payment_transactions '
                                                           f'WHERE issue IS NOT NULL AND resolved_at IS NULL) ORDER BY id DESC {limit}'), owner=True)
-    return render_template('panel/pedidos.html', por_resolver=orders(''), pedidos=orders('NOT', 'LIMIT 200'))
+    return render_template('panel/pedidos.html', medios=correo.MEDIOS, por_resolver=orders(''), pedidos=orders('NOT', 'LIMIT 200'))
 
 
 @bp.post('/pedidos/resolver')
@@ -541,3 +544,19 @@ def ver_reclamo(reference):
     order = claim['order_reference'] and fetch_one('SELECT email FROM orders WHERE reference = %s', (claim['order_reference'],))
     return render_template('panel/reclamo.html', reclamo=claim, pedido=order, respuestas=reclamos.respuestas(claim['id']), tipos=reclamos.TIPOS,
                            estados=reclamos.ESTADOS, datos=request.form, error=error and error.message), error.status if error else 200
+
+
+# --- Correos ---
+
+@bp.route('/correos', methods=['GET', 'POST'])
+def correos():
+    if request.method == 'POST':
+        where = 'WHERE id = %s AND sent_at IS NULL AND attempts >= %s'
+        if request.form.get('accion') == 'quitar':
+            run(f'DELETE FROM emails {where}', (campo('correo', 20), correo.INTENTOS))
+        else:
+            run(f'UPDATE emails SET attempts = 0, next_at = %s, created_at = %s {where}',
+                (inventario.ahora(), inventario.ahora(), campo('correo', 20), correo.INTENTOS))
+        return guardado('/panel/correos')
+    pending = fetch_all('SELECT * FROM emails WHERE sent_at IS NULL ORDER BY attempts >= %s DESC, id LIMIT 200', (correo.INTENTOS,))
+    return render_template('panel/correos.html', correos=pending, intentos=correo.INTENTOS)

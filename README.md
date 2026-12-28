@@ -94,14 +94,22 @@ Entra con la cuenta del dueño y abre `/panel`. Desde ahí se manejan prendas, u
 - Una colección o un look solo aparece en la tienda si está publicado. Una talla "por contar" no se vende hasta escribir sus unidades.
 - Las políticas de envíos, cambios y datos personales vienen como borradores en `urbana/politicas/`. Se completan y publican en `/panel/politicas`. No se pueden publicar mientras tengan datos marcados con `[COMPLETAR]`, y los clientes no las ven hasta entonces. Son un punto de partida: un asesor debe revisarlas.
 - Con la política de datos personales publicada, la compra y el registro exigen autorizar el uso de los datos. Se guarda la frase, la fecha y el texto exacto de la política que vio el cliente. La prueba se busca por correo en `/panel/autorizaciones`. Sin esa política publicada no se pide ni se guarda nada.
-- Los clientes envían peticiones y reclamos en `/reclamos`, sin cuenta. Reciben un radicado con fecha y hora, y consultan la respuesta con el radicado y su correo. Se responden en `/panel/reclamos`. La tienda no avisa por correo: ni a ti cuando llega uno, ni al cliente cuando respondes.
+- Los clientes envían peticiones y reclamos en `/reclamos`, sin cuenta. Reciben un radicado con fecha y hora, y consultan la respuesta con el radicado y su correo. Se responden en `/panel/reclamos`. Los correos dependen del proveedor: ver [Correos](#correos).
 - Las fotos aceptan JPG, PNG o WebP de máximo 3 MB, hasta 6 por envío. Se guardan en WebP de 400, 800 y 1600 px, sin los datos de la cámara. Un celular descarga la de 800. Si usas un proxy, permite envíos de 20 MB.
 - Quitar una foto de una prenda no borra el archivo, porque los pedidos anteriores la muestran.
+
+## Correos
+
+Con los datos `SMTP_` y `MAIL_` en `.env`, la tienda confirma los pedidos pagados, entrega el radicado de los reclamos, envía tus respuestas y te avisa de pedidos y reclamos nuevos. Sirve cualquier proveedor con SMTP. Los pagos simulados no envían nada.
+
+- Cada correo se anota en la base y sale con `python scripts/enviar_correos.py`, que debe correr cada minuto. `--prueba` te manda uno a `MAIL_NOTIFY`.
+- Si el proveedor no responde, los correos esperan. Si rechaza una dirección, se reintenta 8 veces durante un día y luego aparece en `/panel/correos`.
+- Los correos enviados se borran de la base a los 30 días.
 
 ## Comprar sin cuenta
 
 - El carrito de invitado vive 30 días desde su último cambio. Al iniciar sesión se une al de la cuenta, sin pasar de lo disponible, y la tienda avisa qué no cupo.
-- Cada pedido tiene un enlace privado, `/pedido/<referencia>/<clave>`. **La tienda no envía correos:** quien compra sin cuenta debe guardar ese enlace. En la base solo queda el hash de la clave.
+- Cada pedido tiene un enlace privado, `/pedido/<referencia>/<clave>`. Quien compra sin cuenta debe guardarlo: la confirmación por correo no lo incluye. En la base solo queda el hash de la clave.
 - Un pedido se guarda en una cuenta con su clave, nunca por el correo.
 - La clave viaja en la dirección. Configura tu servidor web para que no escriba las rutas `/pedido/` en sus registros.
 

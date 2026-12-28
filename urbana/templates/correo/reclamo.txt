@@ -1,0 +1,11 @@
+Recibimos tu solicitud {{ reclamo.reference }}
+Recibimos tu solicitud el {{ reclamo.created_at|fecha }}.
+
+Número de radicado: {{ reclamo.reference }}
+
+Para ver el estado y las respuestas, entra con ese número y este correo:
+{{ tienda }}/reclamos/consultar
+
+Si no enviaste ninguna solicitud, ignora este mensaje.
+
+URBANA

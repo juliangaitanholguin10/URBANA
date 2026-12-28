@@ -1,0 +1,5 @@
+{{ 'Pago por resolver' if problema else 'Pedido pagado' }}: {{ pedido.reference }}
+{% if problema %}El pedido {{ pedido.reference }} recibió un pago que debes revisar antes de despachar.{% else %}El pedido {{ pedido.reference }} está pagado por {{ (pedido.amount_in_cents // 100)|pesos }}.{% endif %}
+
+
+{{ tienda }}/panel/pedidos

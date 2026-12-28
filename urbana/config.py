@@ -1,10 +1,38 @@
 import os
+import re
 from pathlib import Path
 from urllib.parse import urlparse
 
 from .wompi import API, CHECKOUT
 
 ROOT = Path(__file__).resolve().parent.parent
+
+
+def direccion_publica(url, production):
+    parts = urlparse(url)
+    local = not production and parts.scheme == 'http' and parts.hostname in ('localhost', '127.0.0.1')
+    if not (parts.scheme == 'https' or local) or not parts.hostname or parts.path or parts.query:
+        raise SystemExit('PUBLIC_URL debe ser la dirección de la tienda, como https://tutienda.com.')
+
+
+def mail_config(env, production):
+    """Datos del proveedor de correo. Sin SMTP_HOST la tienda funciona igual, pero no envía correos."""
+    values = {name: env(name) for name in ('SMTP_HOST', 'SMTP_USER', 'SMTP_PASSWORD', 'MAIL_FROM', 'MAIL_NOTIFY')}
+    port = env('SMTP_PORT', '587')
+    if values['SMTP_HOST']:
+        needed = {'MAIL_FROM': values['MAIL_FROM'], 'MAIL_NOTIFY': values['MAIL_NOTIFY'], 'PUBLIC_URL': env('PUBLIC_URL')}
+        if values['SMTP_USER'] or values['SMTP_PASSWORD']:
+            needed.update(SMTP_USER=values['SMTP_USER'], SMTP_PASSWORD=values['SMTP_PASSWORD'])
+        missing = [name for name, value in needed.items() if not value]
+        if missing:
+            raise SystemExit(f"Para enviar correos falta {', '.join(missing)} en el archivo .env.")
+        for name in ('MAIL_FROM', 'MAIL_NOTIFY'):
+            if not re.fullmatch(r'[^\s@<>,]+@[^\s@<>,]+\.[^\s@<>,]+', values[name]):
+                raise SystemExit(f'{name} debe ser solo una dirección de correo, como ventas@tutienda.com.')
+        if not port.isdigit():
+            raise SystemExit('SMTP_PORT debe ser un número. Lo normal es 587.')
+        direccion_publica(env('PUBLIC_URL').rstrip('/'), production)
+    return {**values, 'SMTP_PORT': int(port) if port.isdigit() else 587}
 
 
 def wompi_config(env, production):
@@ -21,10 +49,7 @@ def wompi_config(env, production):
         missing = [name for name, value in {**values, 'PUBLIC_URL': url}.items() if not value]
         if missing:
             raise SystemExit(f"Para cobrar con Wompi falta {', '.join(missing)} en el archivo .env.")
-        parts = urlparse(url)
-        local = not production and parts.scheme == 'http' and parts.hostname in ('localhost', '127.0.0.1')
-        if not (parts.scheme == 'https' or local) or not parts.hostname or parts.path or parts.query:
-            raise SystemExit('PUBLIC_URL debe ser la dirección de la tienda, como https://tutienda.com.')
+        direccion_publica(url, production)
     return {**values, 'PUBLIC_URL': url, 'WOMPI_ENV': mode, 'WOMPI_API': API[mode], 'WOMPI_CHECKOUT': CHECKOUT}
 
 
@@ -38,6 +63,7 @@ def load_config():
     wompi = wompi_config(env, production)
     return {
         **wompi,
+        **mail_config(env, production),
         'MYSQL_HOST': env('MYSQL_HOST', '127.0.0.1'),
         'MYSQL_PORT': int(env('MYSQL_PORT', '3306')),
         'MYSQL_USER': env('MYSQL_USER', 'urbana'),

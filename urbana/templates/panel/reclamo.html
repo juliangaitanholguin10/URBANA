@@ -15,7 +15,7 @@
 <form class="formulario" method="post">
   <h2>Responder</h2>
   <label class="campo">Respuesta para el cliente<textarea name="respuesta" rows="6" maxlength="3000" required>
-{{ datos.respuesta or '' }}</textarea><span class="detalle">El cliente la ve al consultar su radicado. No le llega un aviso: escríbele también a su correo.</span></label>
+{{ datos.respuesta or '' }}</textarea><span class="detalle">{{ 'Se la enviamos por correo y también la ve al consultar su radicado.' if config.SMTP_HOST else 'El cliente la ve al consultar su radicado. No le llega un aviso: escríbele también a su correo.' }}</span></label>
   <label class="campo">Cómo queda<select name="estado" required>
     {% for valor in ('EN_REVISION', 'RESUELTO') %}<option value="{{ valor }}" {{ 'selected' if datos.estado == valor }}>{{ estados[valor] }}</option>{% endfor %}
   </select></label>

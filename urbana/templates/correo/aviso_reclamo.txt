@@ -1,0 +1,4 @@
+Solicitud nueva: {{ reclamo.reference }}
+Un cliente envió una solicitud. Radicado: {{ reclamo.reference }}.
+
+{{ tienda }}/panel/reclamos/{{ reclamo.reference }}

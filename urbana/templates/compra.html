@@ -21,6 +21,7 @@
     <label class="campo">Ciudad<input name="city" autocomplete="address-level2" maxlength="80" value="{{ datos.ship_city or '' }}" required></label>
     {% with frase = frases_de_datos.compra %}{% include 'autorizacion.html' %}{% endwith %}
     <p class="error" role="alert" hidden></p>
+    {% if tarifa and tarifa.delivery_time %}<p>Plazo de entrega: {{ tarifa.delivery_time }}, desde que se confirma el pago.</p>{% endif %}
     {% set politicas = politicas_publicas() %}
     {% if politicas %}<p class="detalle">Antes de pagar puedes leer: {% for slug, nombre in politicas %}<a href="/politicas/{{ slug }}" target="_blank">{{ nombre }}</a>{{ ', ' if not loop.last }}{% endfor %}.</p>{% endif %}
     {% if pagos_abiertos %}

@@ -8,6 +8,10 @@
   {% if avisos.reclamos %}<li class="aviso atencion"><a href="/panel/reclamos">{{ avisos.reclamos }} {{ 'reclamo' if avisos.reclamos == 1 else 'reclamos' }} por resolver</a></li>{% endif %}
   {% if avisos.sin_revisar %}<li class="aviso fallo">Hay pagos sin consultar hace más de 15 minutos. Revisa que la tarea <code>conciliar_pagos.py</code> esté corriendo y que Wompi responda.</li>{% endif %}
   {% if avisos.sin_envio %}<li class="aviso atencion"><a href="/panel/envio">Falta definir el costo de envío: hoy no se suma al total</a></li>{% endif %}
+  {% if avisos.sin_plazo %}<li class="aviso atencion"><a href="/panel/envio">Falta el plazo de entrega: el cliente debe verlo antes de pagar</a></li>{% endif %}
+  {% if avisos.correos.fallidos %}<li class="aviso fallo"><a href="/panel/correos">{{ avisos.correos.fallidos }} {{ 'correo no se pudo entregar' if avisos.correos.fallidos == 1 else 'correos no se pudieron entregar' }}</a></li>{% endif %}
+  {% if avisos.correos.sin_salir %}<li class="aviso fallo">Hay correos sin salir hace más de 15 minutos. Revisa que la tarea <code>enviar_correos.py</code> esté corriendo y los datos del proveedor.</li>{% endif %}
+  {% if not config.SMTP_HOST %}<li class="aviso atencion">La tienda no envía correos todavía: falta configurar el proveedor</li>{% endif %}
   {% if avisos.sin_politicas %}<li class="aviso atencion"><a href="/panel/politicas">{{ avisos.sin_politicas }} {{ 'política está' if avisos.sin_politicas == 1 else 'políticas están' }} sin publicar</a></li>{% endif %}
   {% if avisos.por_contar %}<li class="aviso atencion"><a href="/panel/unidades">{{ avisos.por_contar }} {{ 'talla no se vende porque falta contarla' if avisos.por_contar == 1 else 'tallas no se venden porque falta contarlas' }}</a></li>{% endif %}
   {% for drop in avisos.drops %}<li class="aviso {{ '' if drop.published else 'atencion' }}"><a href="/panel/colecciones/{{ drop.id }}">{{ drop.name }} abre el {{ drop.opens_at|fecha }}{{ '' if drop.published else ' y no está publicado' }}</a></li>{% endfor %}

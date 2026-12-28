@@ -56,7 +56,7 @@
     {% if clave and not fila.user_id %}
     <section class="guardar-pedido">
       <h2>Guarda este pedido</h2>
-      <p>No enviamos correos. Para consultarlo después necesitas este enlace. Quien lo tenga puede ver tus datos de entrega.</p>
+      <p>{{ 'La confirmación del pago te llega por correo, sin este enlace.' if config.SMTP_HOST else 'No enviamos correos.' }} Para consultarlo después lo necesitas. Quien lo tenga puede ver tus datos de entrega.</p>
       <button class="boton claro" type="button" data-copiar="{{ request.base_url }}">Copiar enlace</button>
       {% if persona %}
       <form data-api="/api/orders/{{ pedido.reference }}/account">

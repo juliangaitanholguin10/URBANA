@@ -51,7 +51,7 @@
 {% endmacro %}
 
 {% macro tarifa_envio(tarifa) -%}
-{% if not tarifa.price %}Envío gratis.{% else %}Cuesta {{ tarifa.price|pesos }}{% if tarifa.free_from is not none %}. Gratis desde {{ tarifa.free_from|pesos }} en prendas{% endif %}.{% endif %}
+{% if not tarifa.price %}Envío gratis.{% else %}Cuesta {{ tarifa.price|pesos }}{% if tarifa.free_from is not none %}. Gratis desde {{ tarifa.free_from|pesos }} en prendas{% endif %}.{% endif %}{% if tarifa.delivery_time %} Plazo de entrega: {{ tarifa.delivery_time }}, desde que se confirma el pago.{% endif %}
 {%- endmacro %}
 
 {% macro cuenta_regresiva(abre, ahora) -%}

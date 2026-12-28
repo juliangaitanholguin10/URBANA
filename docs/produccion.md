@@ -129,7 +129,21 @@ sudo systemctl enable --now urbana-pagos.timer
 journalctl -u urbana-pagos -n 20
 ```
 
-## 6. Copias de seguridad
+## 6. Enviar correos
+
+1. Crea una cuenta en un proveedor con SMTP y verifica tu dominio con los registros DNS que te indique (SPF y DKIM). Sin eso los correos llegan a no deseados o no salen.
+2. Escribe en `.env` los datos `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` y `MAIL_NOTIFY`, y reinicia la tienda.
+3. Comprueba que llega: `.venv/bin/python scripts/enviar_correos.py --prueba`.
+4. Programa el envío igual que la revisión de pagos: copia los dos archivos de la sección 5 como `urbana-correos.service` y `urbana-correos.timer`, cambia el guion por `scripts/enviar_correos.py` y `OnUnitActiveSec` por `1min`. Agrega `AccuracySec=5s` al timer. Luego:
+
+```bash
+sudo systemctl enable --now urbana-correos.timer
+journalctl -u urbana-correos -n 20
+```
+
+5. Escribe el plazo de entrega en `/panel/envio`: sale antes de pagar y en la confirmación.
+
+## 7. Copias de seguridad
 
 La base y las fotos se copian juntas. Guarda la contraseña de MySQL en `/srv/urbana/.my.cnf` con permisos `600`, no en el comando:
 
@@ -140,9 +154,10 @@ tar czf uploads-$(date +%F).tar.gz uploads
 
 Prográmalo cada día, guarda las copias en otra máquina y **prueba a restaurar una** antes de abrir.
 
-## 7. Revisar antes de anunciarla
+## 8. Revisar antes de anunciarla
 
 - Una compra real pequeña queda pagada en el panel, y al anularla en Wompi sus unidades vuelven.
+- La compra real llega confirmada al correo del cliente, y a ti el aviso.
 - Las tres políticas están revisadas por un asesor y publicadas en `/panel/politicas`.
 - `https://tutienda.com/salud` dice `"estado":"ok"`.
 - `http://` lleva solo a `https://`.

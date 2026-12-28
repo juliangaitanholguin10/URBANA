@@ -5,7 +5,6 @@
   'DUPLICADO': 'Este pedido recibió más de un pago aprobado. Devuelve este.',
   'REEMPLAZADO': 'Se pagó después de que el cliente hizo otro pedido. Pregúntale si quiere los dos antes de despachar.',
   'MONTO': 'El monto pagado no coincide con el pedido. No lo despaches sin revisarlo en Wompi.'} %}
-{% set medios = {'CARD': 'tarjeta', 'NEQUI': 'Nequi', 'PSE': 'PSE', 'DAVIPLATA': 'Daviplata', 'BANCOLOMBIA_TRANSFER': 'Botón Bancolombia', 'BANCOLOMBIA_QR': 'QR Bancolombia'} %}
 {% set resultados = {'PENDING': 'En proceso', 'APPROVED': 'Aprobado', 'DECLINED': 'Rechazado', 'ERROR': 'Con error', 'VOIDED': 'Anulado'} %}
 {% macro lista(pedidos) %}
 <ul class="pedidos">

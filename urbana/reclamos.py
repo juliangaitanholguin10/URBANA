@@ -7,7 +7,7 @@ from datetime import timedelta
 from flask import Blueprint, abort, redirect, render_template, request
 from pymysql.err import IntegrityError
 
-from . import inventario, politicas
+from . import correo, inventario, politicas
 from .db import fetch_all, fetch_one, run, transaction
 from .security import EMAIL, ApiError, client_ip, count_attempt, current_user, text, token_hash
 
@@ -58,6 +58,7 @@ def radicar(form, clave):
                            (reference, token_hash(clave), kind, name, email, order or None, message, ip, now)).lastrowid
             user = current_user()
             politicas.guardar_autorizacion(accepted, 'reclamo', email, user and user['id'], claim_id=claim_id)
+            correo.reclamo_recibido({'reference': reference, 'email': email, 'created_at': now})
     except IntegrityError:  # Un doble clic que llegó al mismo tiempo.
         known = fetch_one('SELECT reference FROM claims WHERE access_hash = %s', (token_hash(clave),))
         if not known:
@@ -82,6 +83,7 @@ def responder(claim, status, note):
     with transaction():
         run('INSERT INTO claim_updates (claim_id, status, note, created_at) VALUES (%s, %s, %s, %s)', (claim['id'], status, note, inventario.ahora()))
         run('UPDATE claims SET status = %s WHERE id = %s', (status, claim['id']))
+        correo.encolar('respuesta', claim['email'], reclamo=claim, estado=ESTADOS[status], nota=note)
 
 
 @bp.route('/reclamos', methods=['GET', 'POST'])

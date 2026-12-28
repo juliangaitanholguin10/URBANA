@@ -43,7 +43,7 @@ def settings(tmp_path):
         'TESTING': True, 'MYSQL_DATABASE': DATABASE, 'UPLOAD_DIR': tmp_path,
         'OWNER_EMAIL': OWNER['email'], 'OWNER_PASSWORD': OWNER['password'],
         'TRUSTED_PROXIES': 0, 'DEVELOPMENT': True, 'SECURE_COOKIES': False, 'SIMULATED_PAYMENTS': True,
-        'WHATSAPP_NUMBER': '', 'WHATSAPP_MESSAGE': '',
+        'WHATSAPP_NUMBER': '', 'WHATSAPP_MESSAGE': '', 'SMTP_HOST': '',
         # Las llaves reales de .env nunca llegan a las pruebas.
         'WOMPI_PUBLIC_KEY': '', 'WOMPI_PRIVATE_KEY': '', 'WOMPI_INTEGRITY_SECRET': '', 'WOMPI_EVENTS_SECRET': '', 'WOMPI_API': 'http://127.0.0.1:9',
     }

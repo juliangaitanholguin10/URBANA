@@ -4,7 +4,7 @@ from .db import fetch_one, run
 
 def tarifa():
     """La tarifa actual, o None si el dueño todavía no la define."""
-    return fetch_one('SELECT price, free_from FROM shipping_rate WHERE id = 1')
+    return fetch_one('SELECT price, free_from, delivery_time FROM shipping_rate WHERE id = 1')
 
 
 def calcular(subtotal):
@@ -18,6 +18,6 @@ def calcular(subtotal):
     return {'shipping': shipping, 'total': subtotal + shipping, 'missingForFree': missing}
 
 
-def guardar(price, free_from):
-    run('INSERT INTO shipping_rate (id, price, free_from) VALUES (1, %s, %s) ON DUPLICATE KEY UPDATE price = %s, free_from = %s',
-        (price, free_from, price, free_from))
+def guardar(price, free_from, delivery_time):
+    run('INSERT INTO shipping_rate (id, price, free_from, delivery_time) VALUES (1, %s, %s, %s) ON DUPLICATE KEY UPDATE '
+        'price = VALUES(price), free_from = VALUES(free_from), delivery_time = VALUES(delivery_time)', (price, free_from, delivery_time))

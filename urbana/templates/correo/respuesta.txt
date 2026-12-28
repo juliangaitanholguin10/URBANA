@@ -1,0 +1,9 @@
+Respondimos tu solicitud {{ reclamo.reference }}
+Tu solicitud {{ reclamo.reference }} ahora está {{ estado|lower }}. Esta es nuestra respuesta:
+
+{{ nota }}
+
+Ver toda la solicitud, con tu número de radicado y este correo:
+{{ tienda }}/reclamos/consultar
+
+URBANA

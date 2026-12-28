@@ -7,7 +7,7 @@ from datetime import timedelta
 
 from flask import Blueprint, current_app, jsonify
 
-from . import envio, inventario, politicas, wompi
+from . import correo, envio, inventario, politicas, wompi
 from .cart import cart_lines, find_cart, lock_cart
 from .db import en_fila, fetch_all, fetch_one, retry_deadlock, run, transaction
 from .security import EMAIL, ApiError, client_ip, current_user, json_body, login_required, text, token_hash
@@ -303,6 +303,10 @@ def save_payment(order_id, payment):
         run('INSERT INTO payment_transactions (id,order_id,status,amount_in_cents,currency,payment_method,issue) VALUES (%s,%s,%s,%s,%s,%s,%s) '
             'ON DUPLICATE KEY UPDATE status=VALUES(status), payment_method=VALUES(payment_method), issue=COALESCE(VALUES(issue), issue)',
             (payment_id, order_id, status, payment['amount'], payment['currency'], payment['method'], issue))
+        if status == 'APPROVED' and payment['method'] != 'SIMULADO':
+            if issue not in ('MONTO', 'DUPLICADO'):
+                correo.pedido_pagado(order, payment['method'], issue)
+            correo.avisar('aviso_pedido', pedido=order, problema=issue)
         if status == 'VOIDED':  # Al anularlo, el dinero vuelve al cliente y ya no hay nada que resolver.
             run("UPDATE payment_transactions SET resolved_at=%s, resolved_note='Pago anulado' WHERE id=%s AND issue IS NOT NULL AND resolved_at IS NULL", (now, payment_id))
         return order['reference'], issue

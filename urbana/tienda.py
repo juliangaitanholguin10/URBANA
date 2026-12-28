@@ -240,7 +240,7 @@ def compra():
     # Un invitado solo recupera los datos mientras no haya pagado: el navegador puede ser compartido.
     if datos and not user and datos['status'] == 'PAGADO':
         datos = None
-    return render_template('compra.html', carrito=cart, datos=datos or {}, pagos_abiertos=pagos_abiertos(), solicitud=secrets.token_urlsafe(32))
+    return render_template('compra.html', carrito=cart, datos=datos or {}, pagos_abiertos=pagos_abiertos(), tarifa=envio.tarifa(), solicitud=secrets.token_urlsafe(32))
 
 
 @bp.get('/pedido/<reference>')

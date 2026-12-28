@@ -96,12 +96,12 @@ Por eso el panel no promete devolver dinero con un botón. Muestra qué pedidos 
 | **Políticas publicadas** | Envíos, cambios, retracto, reversión del pago y datos personales. Pide a un asesor que las revise | Las páginas y los borradores están hechos. Tú los completas y publicas en `/panel/politicas` |
 | **IVA y factura electrónica** | Depende de tu régimen. Define si se envía el IVA a Wompi | Tu contador |
 
-La tienda no envía correos. El cliente depende de su enlace y del comprobante de Wompi, y tú debes revisar el panel. Los avisos por correo o WhatsApp serían otra tarea.
+La tienda envía correos cuando configuras un proveedor (ver [la guía](produccion.md)). Sin él, el cliente depende de su enlace y del comprobante de Wompi, y tú debes revisar el panel.
 
-Al redactar las políticas aparecieron tres obligaciones. Falta la segunda. Confírmalas con el asesor:
+Al redactar las políticas aparecieron tres obligaciones. Las tres están construidas; la segunda necesita tu proveedor de correo y el plazo de entrega. Confírmalas con el asesor:
 
 - **Autorización de datos.** Hecha: la compra y el registro la piden y guardan la prueba desde que publicas la política de datos (Ley 1581 de 2012, artículos 9 y 12; Decreto 1377 de 2013, artículo 8).
-- **Acuse de recibo del pedido.** Debe enviarse a más tardar al día siguiente, con el plazo de entrega y la forma de pago (Ley 1480 de 2011, artículo 50, literal d). La tienda no envía correos.
+- **Acuse de recibo del pedido.** Debe enviarse a más tardar al día siguiente, con el plazo de entrega y la forma de pago (Ley 1480 de 2011, artículo 50, literal d). Sale al confirmarse el pago.
 - **Radicado de reclamos.** Hecho en `/reclamos` y `/panel/reclamos`. Cada petición o queja necesita número, fecha, hora y seguimiento (artículo 50, literal g, modificado por la Ley 2439 de 2024).
 
 ## 8. Tareas

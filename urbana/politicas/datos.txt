@@ -24,6 +24,7 @@ No vendemos tus datos ni los usamos para enviarte publicidad.
 ## Con quién los compartimos
 - Wompi, que procesa el pago en su propia página. Los datos que escribes allá se rigen por su política.
 - La transportadora [COMPLETAR: nombre], que recibe tu nombre, teléfono y dirección para la entrega.
+- El proveedor que envía nuestros correos, [COMPLETAR: nombre y país], que recibe tu correo y el contenido del mensaje.
 - El proveedor que aloja la tienda: [COMPLETAR: nombre y país donde están los servidores].
 - Las autoridades, cuando la ley lo exige.
 

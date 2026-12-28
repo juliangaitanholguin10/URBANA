@@ -6,7 +6,7 @@
   <div class="columna">
     <h1>Solicitud {{ reclamo.reference }}</h1>
     <p>Recibida el {{ reclamo.created_at|fecha }}.<br><strong>Estado: {{ estados[reclamo.status] }}</strong></p>
-    <p class="aviso">Guarda el número de radicado. No enviamos correos: consulta la respuesta aquí o en <a href="/reclamos/consultar">Consultar una solicitud</a>, con tu correo.</p>
+    <p class="aviso">Guarda el número de radicado. {{ 'Te avisaremos por correo cuando respondamos. También puedes consultar' if config.SMTP_HOST else 'No enviamos correos: consulta' }} la respuesta aquí o en <a href="/reclamos/consultar">Consultar una solicitud</a>, con tu correo.</p>
     {% if request.view_args.clave %}<button class="boton claro" type="button" data-copiar="{{ request.base_url }}">Copiar enlace</button>{% endif %}
     <h2>Respuestas</h2>
     {% for respuesta in respuestas %}
