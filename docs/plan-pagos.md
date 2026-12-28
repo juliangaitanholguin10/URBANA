@@ -93,10 +93,16 @@ Por eso el panel no promete devolver dinero con un botón. Muestra qué pedidos 
 | **Cuenta en Wompi** | Da las llaves. Pide RUT en PDF original y cuenta Bancolombia o Nequi | Tú; yo no puedo crearla ni ver tus llaves |
 | **Cuándo llega el primer dinero** | Un artículo de ayuda de Wompi habla de 30 días para personas naturales. Confírmalo antes de abrir | Tú, con Wompi |
 | **Dominio con HTTPS** | Wompi debe poder enviar sus avisos | Tú, con la [guía](produccion.md) |
-| **Políticas publicadas** | Envíos, cambios, retracto, reversión del pago y datos personales. Pide a un asesor que las revise | Tú; yo puedo hacer las páginas |
+| **Políticas publicadas** | Envíos, cambios, retracto, reversión del pago y datos personales. Pide a un asesor que las revise | Las páginas y los borradores están hechos. Tú los completas y publicas en `/panel/politicas` |
 | **IVA y factura electrónica** | Depende de tu régimen. Define si se envía el IVA a Wompi | Tu contador |
 
 La tienda no envía correos. El cliente depende de su enlace y del comprobante de Wompi, y tú debes revisar el panel. Los avisos por correo o WhatsApp serían otra tarea.
+
+Al redactar las políticas aparecieron tres obligaciones. La primera ya está hecha; las otras dos, no. Confírmalas con el asesor:
+
+- **Autorización de datos.** Hecha: la compra y el registro la piden y guardan la prueba desde que publicas la política de datos (Ley 1581 de 2012, artículos 9 y 12; Decreto 1377 de 2013, artículo 8).
+- **Acuse de recibo del pedido.** Debe enviarse a más tardar al día siguiente, con el plazo de entrega y la forma de pago (Ley 1480 de 2011, artículo 50, literal d). La tienda no envía correos.
+- **Radicado de reclamos.** Cada petición o queja necesita número, fecha, hora y seguimiento (artículo 50, literal g, modificado por la Ley 2439 de 2024). Hoy se atienden por fuera de la tienda.
 
 ## 8. Tareas
 

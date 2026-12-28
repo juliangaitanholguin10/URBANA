@@ -89,9 +89,11 @@ Con `URBANA_ENV=production` los pagos simulados se apagan, porque cualquiera pod
 
 ## Panel del dueño
 
-Entra con la cuenta del dueño y abre `/panel`. Desde ahí se manejan prendas, unidades por talla, colecciones, drops, looks, guías de medidas, envío y pedidos. Las fechas de los drops se escriben en hora de Bogotá.
+Entra con la cuenta del dueño y abre `/panel`. Desde ahí se manejan prendas, unidades por talla, colecciones, drops, looks, guías de medidas, envío, políticas y pedidos. Las fechas de los drops se escriben en hora de Bogotá.
 
 - Una colección o un look solo aparece en la tienda si está publicado. Una talla "por contar" no se vende hasta escribir sus unidades.
+- Las políticas de envíos, cambios y datos personales vienen como borradores en `urbana/politicas/`. Se completan y publican en `/panel/politicas`. No se pueden publicar mientras tengan datos marcados con `[COMPLETAR]`, y los clientes no las ven hasta entonces. Son un punto de partida: un asesor debe revisarlas.
+- Con la política de datos personales publicada, la compra y el registro exigen autorizar el uso de los datos. Se guarda la frase, la fecha y el texto exacto de la política que vio el cliente. La prueba se busca por correo en `/panel/autorizaciones`. Sin esa política publicada no se pide ni se guarda nada.
 - Las fotos aceptan JPG, PNG o WebP de máximo 3 MB, hasta 6 por envío. Se guardan en WebP de 400, 800 y 1600 px, sin los datos de la cámara. Un celular descarga la de 800. Si usas un proxy, permite envíos de 20 MB.
 - Quitar una foto de una prenda no borra el archivo, porque los pedidos anteriores la muestran.
 

@@ -1,0 +1,9 @@
+{% extends 'panel/base.html' %}
+{% block nombre %}Política aceptada{% endblock %}
+{% block panel %}
+<div class="politica">
+  <h1>Política aceptada</h1>
+  <p class="aviso">Copia de la política de datos personales publicada desde el {{ texto.created_at|fecha }}.</p>
+  {% include 'bloques.html' %}
+</div>
+{% endblock %}

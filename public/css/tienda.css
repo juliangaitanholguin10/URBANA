@@ -89,7 +89,12 @@ h2 { font-size: clamp(1.35rem, 1.15rem + .9vw, 1.9rem); }
 .pie nav a { display: flex; align-items: center; min-height: 2.75rem; text-decoration: none; }
 .pie .marca { justify-self: start; }
 
-@media (min-width: 600px) { .pie { grid-template-columns: 2fr 1fr 1fr; } }
+.politica { overflow-wrap: anywhere; }
+.politica > * { max-width: 62ch; }
+.politica h2 { margin: 2.5rem 0 .75rem; }
+.politica li + li { margin-top: .5rem; }
+
+@media (min-width: 600px) { .pie { grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); } }
 @media (min-width: 860px) {
   .menu-ancho { display: flex; }
   .solo-movil { display: none; }

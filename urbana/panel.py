@@ -9,7 +9,7 @@ from datetime import timedelta
 
 from flask import Blueprint, abort, redirect, render_template, request
 
-from . import envio, inventario
+from . import envio, inventario, politicas
 from .db import fetch_all, fetch_one, get_db, run, transaction
 from .orders import with_items
 from .pagos import sin_revisar
@@ -93,6 +93,7 @@ def inicio():
         'por_resolver': fetch_one('SELECT COUNT(*) AS n FROM payment_transactions WHERE issue IS NOT NULL AND resolved_at IS NULL')['n'],
         'sin_revisar': sin_revisar(),
         'sin_envio': not envio.tarifa(),
+        'sin_politicas': len(politicas.NOMBRES) - len(politicas.publicas()),
         'sin_guia': fetch_one('SELECT COUNT(*) AS n FROM products WHERE size_guide_id IS NULL AND published = 1')['n'],
         'drops': fetch_all('SELECT id, name, opens_at, published FROM collections WHERE opens_at BETWEEN %s AND %s ORDER BY opens_at',
                            (now, now + timedelta(hours=24))),
@@ -468,3 +469,45 @@ def eliminar(kind, item_id):
     # Los archivos de las fotos se conservan: los pedidos ya hechos las siguen mostrando.
     run(f'DELETE FROM {table} WHERE id = %s', (item_id,))
     return guardado(path)
+
+
+# --- Políticas ---
+
+@bp.get('/politicas')
+def lista_politicas():
+    return render_template('panel/politicas.html', politicas=[politicas.leer(slug) for slug in politicas.NOMBRES])
+
+
+@bp.route('/politicas/<slug>', methods=['GET', 'POST'])
+def editar_politica(slug):
+    if slug not in politicas.NOMBRES:
+        abort(404)
+    error, body = None, None
+    if request.method == 'POST':
+        # Se lee más del máximo para avisar que no cabe en vez de recortarlo.
+        body = campo('body', 2 * politicas.MAXIMO).replace('\r\n', '\n')
+        try:
+            politicas.guardar(slug, body, bool(request.form.get('publicar')))
+            return guardado(f'/panel/politicas/{slug}')
+        except ApiError as failure:
+            error = failure
+    found = politicas.leer(slug)
+    return render_template('panel/politica.html', politica=found, texto=body if error else found['body'],
+                           error=error and error.message), error.status if error else 200
+
+
+@bp.route('/autorizaciones', methods=['GET', 'POST'])
+def autorizaciones():
+    # Se busca con POST: el correo no debe quedar en la dirección ni en los registros.
+    email = campo('correo', 254).lower()
+    found = fetch_all('SELECT c.*, o.reference FROM consents c LEFT JOIN orders o ON o.id = c.order_id WHERE c.email = %s ORDER BY c.id DESC LIMIT 200',
+                      (email,)) if email else []
+    return render_template('panel/autorizaciones.html', correo=email, encontradas=found)
+
+
+@bp.get('/autorizaciones/<text_id>')
+def texto_aceptado(text_id):
+    found = fetch_one('SELECT * FROM policy_texts WHERE id = %s', (text_id,))
+    if not found:
+        abort(404)
+    return render_template('panel/texto_aceptado.html', texto=found, bloques=politicas.bloques(found['body']))

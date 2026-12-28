@@ -1,0 +1,5 @@
+{% for tipo, textos in bloques %}
+{% if tipo == 'titulo' %}<h2>{{ textos[0] }}</h2>
+{% elif tipo == 'lista' %}<ul>{% for texto in textos %}<li>{{ texto|urlize }}</li>{% endfor %}</ul>
+{% else %}<p>{% for texto in textos %}{{ texto|urlize }}{% if not loop.last %}<br>{% endif %}{% endfor %}</p>{% endif %}
+{% endfor %}

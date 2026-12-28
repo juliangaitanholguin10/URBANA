@@ -19,7 +19,10 @@
     <label class="campo">Teléfono<input name="phone" type="tel" autocomplete="tel" maxlength="30" value="{{ datos.ship_phone or '' }}" required></label>
     <label class="campo">Dirección<input name="address" autocomplete="street-address" maxlength="200" value="{{ datos.ship_address or '' }}" required></label>
     <label class="campo">Ciudad<input name="city" autocomplete="address-level2" maxlength="80" value="{{ datos.ship_city or '' }}" required></label>
+    {% with frase = frases_de_datos.compra %}{% include 'autorizacion.html' %}{% endwith %}
     <p class="error" role="alert" hidden></p>
+    {% set politicas = politicas_publicas() %}
+    {% if politicas %}<p class="detalle">Antes de pagar puedes leer: {% for slug, nombre in politicas %}<a href="/politicas/{{ slug }}" target="_blank">{{ nombre }}</a>{{ ', ' if not loop.last }}{% endfor %}.</p>{% endif %}
     {% if pagos_abiertos %}
     <p class="detalle">Al continuar apartamos tus prendas 15 minutos. {{ 'El pago es simulado: no se cobra dinero.' if config.SIMULATED_PAYMENTS else 'Pagas en la página de Wompi.' }}</p>
     <button class="boton">Continuar al pago</button>

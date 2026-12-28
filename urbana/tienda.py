@@ -5,7 +5,7 @@ from urllib.parse import urlencode
 
 from flask import Blueprint, abort, current_app, redirect, render_template, request
 
-from . import envio, inventario
+from . import envio, inventario, politicas
 from .cart import cart_count, cart_json, find_cart
 from .db import fetch_all, fetch_one
 from .orders import own_order, pagos_abiertos, with_items
@@ -36,7 +36,9 @@ def fecha(value):
 @bp.app_context_processor
 def navegacion():
     # Son funciones para que una página de error pueda dibujarse sin consultar MySQL.
-    return {'colecciones_del_menu': colecciones, 'secciones_del_menu': secciones, 'usuario': current_user, 'unidades_en_carrito': cart_count}
+    return {'colecciones_del_menu': colecciones, 'secciones_del_menu': secciones, 'usuario': current_user, 'unidades_en_carrito': cart_count,
+            'politicas_publicas': politicas.publicas, 'version_de_datos': politicas.version_de_datos,
+            'frases_de_datos': politicas.FRASES}
 
 
 def secciones():
@@ -246,6 +248,15 @@ def compra():
 def pedido(reference, key=None):
     row = own_order(reference, key)
     return render_template('pedido.html', pedido=with_items([row])[0], fila=row, clave=key, ahora=inventario.ahora())
+
+
+@bp.get('/politicas/<slug>')
+def politica(slug):
+    found, user = politicas.leer(slug) if slug in politicas.NOMBRES else None, current_user()
+    # El borrador solo lo ve el dueño.
+    if not found or not (found['published_at'] or (user and user['role'] == 'organizer')):
+        abort(404)
+    return render_template('politica.html', politica=found, bloques=politicas.bloques(found['body']))
 
 
 @bp.get('/cuenta')

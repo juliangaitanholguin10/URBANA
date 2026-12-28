@@ -88,6 +88,13 @@
       <a href="/carrito">Carrito</a>
       {% if whatsapp %}<a href="{{ whatsapp }}">Escríbenos por WhatsApp</a>{% endif %}
     </nav>
+    {% set politicas = [] if sin_base else politicas_publicas() %}
+    {% if politicas %}
+    <nav aria-label="Políticas">
+      {% for slug, nombre in politicas %}<a href="/politicas/{{ slug }}">{{ nombre }}</a>{% endfor %}
+      <a href="https://www.sic.gov.co">Superintendencia de Industria y Comercio</a>
+    </nav>
+    {% endif %}
   </footer>
 </body>
 </html>

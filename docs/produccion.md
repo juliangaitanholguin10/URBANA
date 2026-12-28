@@ -143,6 +143,7 @@ Prográmalo cada día, guarda las copias en otra máquina y **prueba a restaurar
 ## 7. Revisar antes de anunciarla
 
 - Una compra real pequeña queda pagada en el panel, y al anularla en Wompi sus unidades vuelven.
+- Las tres políticas están revisadas por un asesor y publicadas en `/panel/politicas`.
 - `https://tutienda.com/salud` dice `"estado":"ok"`.
 - `http://` lleva solo a `https://`.
 - Desde otra máquina, `http://IP-DEL-SERVIDOR:4173` no responde.

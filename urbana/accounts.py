@@ -3,8 +3,9 @@ import uuid
 from flask import Blueprint, jsonify
 from pymysql.err import IntegrityError
 
+from . import politicas
 from .cart import fusionar, olvidar_invitado
-from .db import fetch_one, run
+from .db import fetch_one, run, transaction
 from .orders import enlazar_pedido
 from .security import (EMAIL, ApiError, count_attempt, current_user, end_other_sessions, end_session, hash_password, json_body, owner_required,
                        password_matches, public_user, start_session, text)
@@ -18,11 +19,14 @@ def register():
     name, email, password = text(data.get('name'), 80), text(data.get('email'), 254).lower(), str(data.get('password') or '')
     if not name or not EMAIL.match(email) or len(password) < 8:
         raise ApiError('Ingresa un nombre, correo válido y contraseña de al menos 8 caracteres.')
+    accepted = politicas.exigir_autorizacion(data.get('privacy'))
     salt, digest = hash_password(password)
     user = {'id': str(uuid.uuid4()), 'name': name, 'email': email, 'role': 'customer'}
     try:
-        run('INSERT INTO users (id,name,email,salt,password_hash,role) VALUES (%s,%s,%s,%s,%s,%s)',
-            (user['id'], name, email, salt, digest, 'customer'))
+        with transaction():
+            run('INSERT INTO users (id,name,email,salt,password_hash,role) VALUES (%s,%s,%s,%s,%s,%s)',
+                (user['id'], name, email, salt, digest, 'customer'))
+            politicas.guardar_autorizacion(accepted, 'cuenta', email, user['id'])
     except IntegrityError:
         raise ApiError('Ese correo ya está registrado.', 409)
     # Quien acaba de comprar sin cuenta guarda ese pedido con la clave de su enlace, nunca por el correo.

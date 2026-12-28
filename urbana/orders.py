@@ -7,7 +7,7 @@ from datetime import timedelta
 
 from flask import Blueprint, current_app, jsonify
 
-from . import envio, inventario, wompi
+from . import envio, inventario, politicas, wompi
 from .cart import cart_lines, find_cart, lock_cart
 from .db import en_fila, fetch_all, fetch_one, retry_deadlock, run, transaction
 from .security import EMAIL, ApiError, client_ip, current_user, json_body, login_required, text, token_hash
@@ -104,6 +104,7 @@ def create_order():
     email = user['email'] if user else text(data.get('email'), 254).lower()
     if not EMAIL.match(email):
         raise ApiError('Escribe un correo válido.')
+    accepted = politicas.exigir_autorizacion(data.get('privacy'))
     key = data.get('requestKey')
     if key is not None and not (isinstance(key, str) and REQUEST_KEY.fullmatch(key)):
         raise ApiError('No pudimos identificar la solicitud. Recarga la página y vuelve a intentarlo.')
@@ -111,7 +112,7 @@ def create_order():
     if earlier:
         return jsonify(url=earlier)
     key = key or secrets.token_urlsafe(32)
-    reference, created = place_order(user, {'email': email, 'name': name, 'phone': phone, 'address': address, 'city': city}, key)
+    reference, created = place_order(user, {'email': email, 'name': name, 'phone': phone, 'address': address, 'city': city}, key, accepted)
     access = access_key(key, reference)
     order = with_items([own_order(reference, access)])[0]
     return jsonify(**order, url=f'/pedido/{reference}/{access}'), 201 if created else 200
@@ -131,7 +132,7 @@ def pago_anterior(user):
 
 
 @retry_deadlock
-def place_order(user, shipping, key):
+def place_order(user, shipping, key, accepted=None):
     """Aparta el carrito en un pedido nuevo. Repetir la misma clave devuelve el pedido ya creado."""
     user_id, request_hash, ip = user and user['id'], token_hash(key), client_ip()
     with en_fila(f'urbana_reserva_{ip}'), transaction():
@@ -159,6 +160,7 @@ def place_order(user, shipping, key):
                        (reference, user_id, cart_id, shipping['email'], token_hash(access_key(key, reference)), request_hash, 'RESERVADO', reserved_until, ip,
                         None if cost['shipping'] is None else cost['shipping'] * 100, cost['total'] * 100, CURRENCY,
                         shipping['name'], shipping['phone'], shipping['address'], shipping['city'])).lastrowid
+        politicas.guardar_autorizacion(accepted, 'compra', shipping['email'], user_id, order_id)
         for line in lines:
             run('INSERT INTO order_items (order_id,product_id,variant_id,name,image,size,unit_price,qty) VALUES (%s,%s,%s,%s,%s,%s,%s,%s)',
                 (order_id, line['product_id'], line['variant_id'], line['name'], line['image'], line['size'], line['price'], line['qty']))

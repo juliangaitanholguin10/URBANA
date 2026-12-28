@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% block titulo %}{{ politica.name }} | URBANA{% endblock %}
+{% block cabeza %}{% if not politica.published_at %}<meta name="robots" content="noindex">{% endif %}{% endblock %}
+{% block contenido %}
+<article class="pagina politica">
+  {% if not politica.published_at %}<p class="aviso atencion">Es un borrador: solo tú lo ves. <a href="/panel/politicas/{{ politica.slug }}">Editar</a></p>{% endif %}
+  <h1>{{ politica.name }}</h1>
+  {% include 'bloques.html' %}
+  {% if politica.published_at %}<p class="detalle">Publicada el {{ politica.published_at|fecha }}.</p>{% endif %}
+</article>
+{% endblock %}
