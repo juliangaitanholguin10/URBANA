@@ -89,6 +89,7 @@ h2 { font-size: clamp(1.35rem, 1.15rem + .9vw, 1.9rem); }
 .pie nav a { display: flex; align-items: center; min-height: 2.75rem; text-decoration: none; }
 .pie .marca { justify-self: start; }
 
+.texto-libre { white-space: pre-line; overflow-wrap: anywhere; }
 .politica { overflow-wrap: anywhere; }
 .politica > * { max-width: 62ch; }
 .politica h2 { margin: 2.5rem 0 .75rem; }

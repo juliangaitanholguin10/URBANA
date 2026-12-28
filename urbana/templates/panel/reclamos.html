@@ -1,0 +1,19 @@
+{% extends 'panel/base.html' %}
+{% block nombre %}Reclamos{% endblock %}
+{% macro lista(filas, abiertos) %}
+<ul class="filas simples">
+  {% for fila in filas %}
+  <li><a href="/panel/reclamos/{{ fila.reference }}">
+    <strong>{{ tipos[fila.kind] }}, {{ fila.name }}</strong>
+    <span class="detalle">{{ estados[fila.status] }}</span>
+    <span class="detalle">{% if abiertos %}{{ 'Hoy' if not fila.dias else 'Hace 1 día' if fila.dias == 1 else 'Hace ' ~ fila.dias ~ ' días' }}{% else %}{{ fila.reference }}{% endif %}</span>
+  </a></li>
+  {% endfor %}
+</ul>
+{% endmacro %}
+{% block panel %}
+<h1>Reclamos</h1>
+{% if abiertos %}<h2>Por resolver</h2>{{ lista(abiertos, true) }}{% endif %}
+{% if resueltos %}<h2>Resueltos</h2>{{ lista(resueltos, false) }}{% endif %}
+{% if not abiertos and not resueltos %}<p>Las solicitudes de tus clientes aparecerán aquí.</p>{% endif %}
+{% endblock %}

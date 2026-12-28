@@ -71,6 +71,7 @@
         <input type="hidden" name="name" value="{{ fila.ship_name }}">
         <label class="campo">Correo<input name="email" type="email" autocomplete="email" maxlength="254" value="{{ fila.email }}" required></label>
         <label class="campo">Contraseña<input name="password" type="password" autocomplete="new-password" minlength="8" aria-describedby="clave" required><span class="detalle" id="clave">Mínimo 8 caracteres.</span></label>
+        {% with frase = frases_de_datos.cuenta %}{% include 'autorizacion.html' %}{% endwith %}
         <p class="error" role="alert" hidden></p>
         <button class="boton">Crear cuenta</button>
         <p><a href="/entrar?volver={{ request.path }}">Ya tengo cuenta</a></p>
@@ -88,6 +89,7 @@
     {{ ui.resumen(pedido) }}
     <h3>Entrega</h3>
     <p>{{ fila.ship_name }}<br>{{ fila.ship_address }}, {{ fila.ship_city }}<br>{{ fila.ship_phone }}<br>{{ fila.email }}</p>
+    <p><a href="/reclamos?pedido={{ pedido.reference }}">Hacer un reclamo sobre este pedido</a></p>
   </section>
 </div>
 {% endblock %}

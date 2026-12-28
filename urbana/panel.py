@@ -9,7 +9,7 @@ from datetime import timedelta
 
 from flask import Blueprint, abort, redirect, render_template, request
 
-from . import envio, inventario, politicas
+from . import envio, inventario, politicas, reclamos
 from .db import fetch_all, fetch_one, get_db, run, transaction
 from .orders import with_items
 from .pagos import sin_revisar
@@ -93,6 +93,7 @@ def inicio():
         'por_resolver': fetch_one('SELECT COUNT(*) AS n FROM payment_transactions WHERE issue IS NOT NULL AND resolved_at IS NULL')['n'],
         'sin_revisar': sin_revisar(),
         'sin_envio': not envio.tarifa(),
+        'reclamos': fetch_one("SELECT COUNT(*) AS n FROM claims WHERE status <> 'RESUELTO'")['n'],
         'sin_politicas': len(politicas.NOMBRES) - len(politicas.publicas()),
         'sin_guia': fetch_one('SELECT COUNT(*) AS n FROM products WHERE size_guide_id IS NULL AND published = 1')['n'],
         'drops': fetch_all('SELECT id, name, opens_at, published FROM collections WHERE opens_at BETWEEN %s AND %s ORDER BY opens_at',
@@ -500,7 +501,8 @@ def editar_politica(slug):
 def autorizaciones():
     # Se busca con POST: el correo no debe quedar en la dirección ni en los registros.
     email = campo('correo', 254).lower()
-    found = fetch_all('SELECT c.*, o.reference FROM consents c LEFT JOIN orders o ON o.id = c.order_id WHERE c.email = %s ORDER BY c.id DESC LIMIT 200',
+    found = fetch_all('SELECT c.*, o.reference, r.reference AS radicado FROM consents c LEFT JOIN orders o ON o.id = c.order_id '
+                      'LEFT JOIN claims r ON r.id = c.claim_id WHERE c.email = %s ORDER BY c.id DESC LIMIT 200',
                       (email,)) if email else []
     return render_template('panel/autorizaciones.html', correo=email, encontradas=found)
 
@@ -511,3 +513,31 @@ def texto_aceptado(text_id):
     if not found:
         abort(404)
     return render_template('panel/texto_aceptado.html', texto=found, bloques=politicas.bloques(found['body']))
+
+
+# --- Reclamos ---
+
+@bp.get('/reclamos')
+def lista_reclamos():
+    now = inventario.ahora()
+    # Los abiertos, del más antiguo al más nuevo: ese es el que lleva más tiempo esperando.
+    opened = fetch_all("SELECT * FROM claims WHERE status <> 'RESUELTO' ORDER BY id")
+    return render_template('panel/reclamos.html', abiertos=[{**row, 'dias': (now - row['created_at']).days} for row in opened],
+                           resueltos=fetch_all("SELECT * FROM claims WHERE status = 'RESUELTO' ORDER BY id DESC LIMIT 200"),
+                           tipos=reclamos.TIPOS, estados=reclamos.ESTADOS)
+
+
+@bp.route('/reclamos/<reference>', methods=['GET', 'POST'])
+def ver_reclamo(reference):
+    claim, error = fetch_one('SELECT * FROM claims WHERE reference = %s', (reference,)), None
+    if not claim:
+        abort(404)
+    if request.method == 'POST':
+        try:
+            reclamos.responder(claim, request.form.get('estado'), reclamos.largo('respuesta'))
+            return guardado(f"/panel/reclamos/{claim['reference']}")
+        except ApiError as failure:
+            error = failure
+    order = claim['order_reference'] and fetch_one('SELECT email FROM orders WHERE reference = %s', (claim['order_reference'],))
+    return render_template('panel/reclamo.html', reclamo=claim, pedido=order, respuestas=reclamos.respuestas(claim['id']), tipos=reclamos.TIPOS,
+                           estados=reclamos.ESTADOS, datos=request.form, error=error and error.message), error.status if error else 200

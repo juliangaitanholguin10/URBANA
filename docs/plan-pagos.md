@@ -98,11 +98,11 @@ Por eso el panel no promete devolver dinero con un botón. Muestra qué pedidos 
 
 La tienda no envía correos. El cliente depende de su enlace y del comprobante de Wompi, y tú debes revisar el panel. Los avisos por correo o WhatsApp serían otra tarea.
 
-Al redactar las políticas aparecieron tres obligaciones. La primera ya está hecha; las otras dos, no. Confírmalas con el asesor:
+Al redactar las políticas aparecieron tres obligaciones. Falta la segunda. Confírmalas con el asesor:
 
 - **Autorización de datos.** Hecha: la compra y el registro la piden y guardan la prueba desde que publicas la política de datos (Ley 1581 de 2012, artículos 9 y 12; Decreto 1377 de 2013, artículo 8).
 - **Acuse de recibo del pedido.** Debe enviarse a más tardar al día siguiente, con el plazo de entrega y la forma de pago (Ley 1480 de 2011, artículo 50, literal d). La tienda no envía correos.
-- **Radicado de reclamos.** Cada petición o queja necesita número, fecha, hora y seguimiento (artículo 50, literal g, modificado por la Ley 2439 de 2024). Hoy se atienden por fuera de la tienda.
+- **Radicado de reclamos.** Hecho en `/reclamos` y `/panel/reclamos`. Cada petición o queja necesita número, fecha, hora y seguimiento (artículo 50, literal g, modificado por la Ley 2439 de 2024).
 
 ## 8. Tareas
 

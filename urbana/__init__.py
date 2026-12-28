@@ -11,7 +11,7 @@ from pymysql.err import InterfaceError, OperationalError
 from werkzeug.exceptions import HTTPException
 from werkzeug.middleware.proxy_fix import ProxyFix
 
-from . import accounts, cart, inventario, orders, pagos, panel, products, tienda
+from . import accounts, cart, inventario, orders, pagos, panel, products, reclamos, tienda
 from .config import ROOT, load_config
 from .db import close_db, connect, exclusive, migrate
 from .security import ApiError, check_origin
@@ -36,7 +36,7 @@ def create_app(overrides=None):
     app.teardown_appcontext(close_db)
     app.before_request(start_request)
     app.before_request(check_origin)
-    for module in (accounts, products, cart, orders, pagos, tienda, panel):
+    for module in (accounts, products, cart, orders, pagos, tienda, reclamos, panel):
         app.register_blueprint(module.bp)
 
     prepare_log(app)

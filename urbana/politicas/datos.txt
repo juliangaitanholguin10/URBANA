@@ -8,7 +8,8 @@ Atiende tus solicitudes sobre datos personales: [COMPLETAR: persona o área].
 - Al crear una cuenta: nombre, correo y contraseña. La contraseña se guarda cifrada de una forma que no se puede leer.
 - Al pagar: el resultado, el medio usado, el valor y el número de la transacción. No recibimos ni guardamos los números de tu tarjeta ni tus claves del banco.
 - Al publicar una reseña: tu nombre y tu opinión, que son visibles para todos.
-- La dirección IP de tu conexión, para evitar abusos al iniciar sesión y al apartar prendas.
+- Al enviar una petición o un reclamo: nombre, correo y lo que nos escribas.
+- La dirección IP de tu conexión, para evitar abusos al iniciar sesión, apartar prendas y enviar reclamos.
 
 No pedimos datos sensibles. Si eres menor de edad, la compra la debe hacer tu padre, madre o representante.
 
@@ -42,7 +43,7 @@ Usamos solo las necesarias para que la tienda funcione. No usamos cookies de pub
 - Presentar una queja ante la Superintendencia de Industria y Comercio, después de hacernos la solicitud a nosotros: https://www.sic.gov.co
 
 ## Cómo ejercerlos
-Escribe a [COMPLETAR: correo] con tu nombre, lo que necesitas y un dato para responderte.
+Usa “Peticiones y reclamos”, al pie de la tienda, o escribe a [COMPLETAR: correo] con tu nombre, lo que necesitas y un dato para responderte.
 
 - Consultas: respondemos en máximo 10 días hábiles.
 - Correcciones, borrado y reclamos: respondemos en máximo 15 días hábiles.

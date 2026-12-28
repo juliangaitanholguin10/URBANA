@@ -10,7 +10,8 @@ NOMBRES = {'envios': 'Envíos', 'cambios': 'Cambios y devoluciones', 'datos': 'D
 PENDIENTE = '[COMPLETAR'
 MAXIMO = 15_000
 FRASES = {'compra': 'Autorizo a la tienda a usar mis datos para cobrar, entregar y atender mi pedido',
-          'cuenta': 'Autorizo a la tienda a usar mis datos para manejar mi cuenta y mis pedidos'}
+          'cuenta': 'Autorizo a la tienda a usar mis datos para manejar mi cuenta y mis pedidos',
+          'reclamo': 'Autorizo a la tienda a usar mis datos para atender mi solicitud'}
 
 
 def leer(slug):
@@ -59,10 +60,10 @@ def exigir_autorizacion(accepted):
     return version
 
 
-def guardar_autorizacion(version, origen, email, user_id, order_id=None):
+def guardar_autorizacion(version, origen, email, user_id, order_id=None, claim_id=None):
     if version:
-        run('INSERT INTO consents (email, user_id, order_id, statement, text_id, created_at) VALUES (%s, %s, %s, %s, %s, %s)',
-            (email, user_id, order_id, f'{FRASES[origen]}, según la política de datos personales.', version, inventario.ahora()))
+        run('INSERT INTO consents (email, user_id, order_id, claim_id, statement, text_id, created_at) VALUES (%s, %s, %s, %s, %s, %s, %s)',
+            (email, user_id, order_id, claim_id, f'{FRASES[origen]}, según la política de datos personales.', version, inventario.ahora()))
 
 
 def bloques(body):

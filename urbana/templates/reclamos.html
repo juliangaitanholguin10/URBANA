@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block titulo %}Peticiones y reclamos | URBANA{% endblock %}
+{% block contenido %}
+<div class="pagina" data-al-dia>
+  <form class="columna" method="post" action="/reclamos">
+    <h1>Peticiones y reclamos</h1>
+    <p>Al enviarla recibes un número de radicado para seguir la respuesta. <a href="/reclamos/consultar">Consultar una solicitud</a></p>
+    {% if error %}<p class="aviso fallo" role="alert">{{ error }}</p>{% endif %}
+    <input type="hidden" name="solicitud" value="{{ solicitud }}">
+    <label class="campo">Motivo<select name="tipo" required>
+      <option value="">Elige uno</option>
+      {% for valor, nombre in tipos.items() %}<option value="{{ valor }}" {{ 'selected' if datos.tipo == valor }}>{{ nombre }}</option>{% endfor %}
+    </select></label>
+    <label class="campo">Nombre<input name="nombre" autocomplete="name" maxlength="80" value="{{ datos.nombre or '' }}" required></label>
+    <label class="campo">Correo<input name="correo" type="email" autocomplete="email" maxlength="254" value="{{ datos.correo or '' }}" required></label>
+    <label class="campo">Referencia del pedido (opcional)<input name="pedido" maxlength="64" value="{{ datos.pedido or '' }}" autocapitalize="characters"><span class="detalle">Empieza por URB- y está en la página de tu pedido.</span></label>
+    <label class="campo">Qué pasó<textarea name="mensaje" rows="7" maxlength="3000" required>
+{{ datos.mensaje or '' }}</textarea><span class="detalle">No escribas contraseñas ni números de tarjeta.</span></label>
+    {% with frase = frases_de_datos.reclamo %}{% include 'autorizacion.html' %}{% endwith %}
+    <button class="boton">Enviar solicitud</button>
+  </form>
+</div>
+{% endblock %}
