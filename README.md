@@ -71,12 +71,13 @@ No usan ninguna pasarela ni cobran dinero. Después del resumen, el cliente elig
 | Anular | `ANULADO` | Se suelta lo apartado, o se devuelve si ya estaba pagado |
 | Error | `ERROR` | Se suelta lo apartado; el carrito sigue igual |
 
-Flask calcula el total con los precios de MySQL y valida el stock antes de crear el pedido. El inventario se descuenta una sola vez, en la misma transacción que marca el pedido como pagado.
+Flask calcula el total con los precios de MySQL y valida el stock antes de crear el pedido. El inventario se descuenta una sola vez, en la misma transacción que marca el pedido como pagado. Si falta una prenda, se descuenta lo que sí había y el panel muestra cuántas faltan.
 
 ### Tallas y reservas
 
 - Cada talla tiene sus propias unidades (`variants`). `urbana/inventario.py` es el único lugar que calcula cuánto queda.
 - Crear un pedido aparta sus unidades 15 minutos. Al vencer vuelven solas; un pago tardío sirve si todavía quedan.
+- Una prenda o una talla apartada en un pedido por pagar no se puede eliminar hasta que se libere.
 - Un pedido se puede pagar hasta 24 horas después si todavía hay unidades. Un pedido nuevo anula el anterior sin pagar.
 - En un drop abierto, cada pedido lleva máximo 2 unidades de la misma prenda.
 - Cada pedido lleva máximo 10 unidades en total, y desde una misma conexión puede haber 20 pedidos sin pagar a la vez. Así nadie aparta todo el inventario sin comprar. Se cambian en `urbana/inventario.py`: `MAXIMO_POR_PEDIDO` y `RESERVAS_POR_CONEXION`. La IP se guarda con el pedido y se borra al pagarlo, rechazarlo o anularlo.

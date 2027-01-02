@@ -203,34 +203,41 @@ def apartar(lines, cart_id, order_id=None):
     return ahora() + RESERVA
 
 
-def alcanza(order_id):
-    """Bloquea las tallas del pedido y dice si hay unidades para todo, sin tocar lo que otros tienen apartado."""
-    items = fetch_all('SELECT product_id, variant_id, name, size, qty FROM order_items WHERE order_id = %s', (order_id,))
+def por_tomar(order_id):
+    """Bloquea las tallas del pedido y devuelve cada línea con las unidades que puede tomar, sin tocar lo que otros tienen apartado."""
+    items = fetch_all('SELECT id, product_id, variant_id, name, size, qty FROM order_items WHERE order_id = %s', (order_id,))
     bloquear(item['variant_id'] for item in items)
-    sizes = {size['id']: size for group in consultar([i['product_id'] for i in items if i['product_id']], order_id=order_id).values()
-             for size in group}
-    return all(item['variant_id'] in sizes and sizes[item['variant_id']]['available'] >= item['qty'] for item in items)
+    left = {size['id']: size['available'] for group in consultar([i['product_id'] for i in items if i['product_id']], order_id=order_id).values()
+            for size in group}
+    return [{**item, 'take': min(item['qty'], left.get(item['variant_id'], 0))} for item in items]
+
+
+def alcanza(order_id):
+    """Dice si hay unidades para todo el pedido."""
+    return all(item['take'] == item['qty'] for item in por_tomar(order_id))
 
 
 def confirmar(order_id):
-    """Descuenta todo el pedido o nada. Una reserva vencida sirve si todavía hay unidades."""
-    if not alcanza(order_id):
-        return False
-    for item in fetch_all('SELECT variant_id, qty FROM order_items WHERE order_id = %s', (order_id,)):
-        run('UPDATE variants SET stock = stock - %s WHERE id = %s', (item['qty'], item['variant_id']))
-    return True
+    """Descuenta lo que haya de un pedido pagado y dice si alcanzó para todo. Lo ya pagado no puede seguir a la venta aunque falte otra prenda."""
+    items = por_tomar(order_id)
+    for item in items:
+        if item['take']:
+            run('UPDATE variants SET stock = stock - %s WHERE id = %s', (item['take'], item['variant_id']))
+            run('UPDATE order_items SET taken = %s WHERE id = %s', (item['take'], item['id']))
+    return all(item['take'] == item['qty'] for item in items)
 
 
 def devolver(order_id):
-    """Regresa las unidades de un pedido pagado que se anuló."""
-    items = fetch_all('SELECT i.variant_id, i.name, i.size, i.qty, v.stock FROM order_items i '
-                      'LEFT JOIN variants v ON v.id = i.variant_id WHERE i.order_id = %s', (order_id,))
+    """Regresa las unidades que descontó un pedido pagado que se anuló."""
+    items = fetch_all('SELECT i.variant_id, i.name, i.size, i.taken, v.stock FROM order_items i '
+                      'LEFT JOIN variants v ON v.id = i.variant_id WHERE i.order_id = %s AND i.taken > 0', (order_id,))
     bloquear(item['variant_id'] for item in items)
     for item in items:
         if item['stock'] is None:
             current_app.logger.warning('Pedido %s anulado: %s talla %s no tiene conteo y no se sumó.', order_id, item['name'], item['size'])
             continue
-        run('UPDATE variants SET stock = stock + %s WHERE id = %s', (item['qty'], item['variant_id']))
+        run('UPDATE variants SET stock = stock + %s WHERE id = %s', (item['taken'], item['variant_id']))
+    run('UPDATE order_items SET taken = 0 WHERE order_id = %s', (order_id,))
 
 
 def contar(variant_id, stock, previous):

@@ -96,13 +96,46 @@ def test_production_turns_simulation_off(app, customer, pay, sql, monkeypatch):
 def test_payment_without_units_is_kept_for_the_owner(customer, owner, order, pay, sql, count):
     count('p2', 'S', 0)
     assert pay().json['status'] == 'PAGADO'
-    assert state(sql) == {'status': 'PAGADO', 'inventory': 'FALTANTE', 'p1': 10, 'p2': 0}
+    assert state(sql) == {'status': 'PAGADO', 'inventory': 'FALTANTE', 'p1': 8, 'p2': 0}
     assert sql('SELECT issue FROM payment_transactions') == [{'issue': 'FALTANTE'}]
     assert 'se agotó antes de confirmar' in customer.get(f"/pedido/{order['reference']}").text
     assert '1 pago necesita' in owner.get('/panel').text
+    # Lo que sí había ya no está a la venta, y el panel dice qué falta.
+    page = owner.get('/panel/pedidos').text
+    assert 'Camisa estructura, talla S <strong>(falta 1)' in page and page.count('(falta') == 1
 
 
-def test_deleting_a_product_keeps_the_order(owner, customer, order):
+def test_void_of_an_incomplete_order_returns_only_what_it_took(pay, sql, count):
+    count('p1', 'M', 1)
+    count('p2', 'S', 0)
+    pay()
+    assert state(sql) == {'status': 'PAGADO', 'inventory': 'FALTANTE', 'p1': 0, 'p2': 0}
+    pay('VOIDED')
+    assert state(sql) == {'status': 'ANULADO', 'inventory': 'DEVUELTO', 'p1': 1, 'p2': 0}
+
+
+def test_orders_paid_before_the_change_still_return_their_units(app, pay, sql):
+    from urbana.db import connect, migrate
+    pay()
+    sql("ALTER TABLE order_items DROP COLUMN taken")
+    sql("DELETE FROM schema_migrations WHERE name = '018_unidades_tomadas.sql'")
+    connection = connect(app.config)
+    assert migrate(connection) == ['018_unidades_tomadas.sql']
+    connection.close()
+    pay('VOIDED')
+    assert state(sql) == {'status': 'ANULADO', 'inventory': 'DEVUELTO', 'p1': 10, 'p2': 10}
+
+
+def test_a_reserved_product_cannot_be_deleted(owner, order, pay, sql):
+    response = owner.post('/panel/prendas/p1/eliminar')
+    assert response.status_code == 409 and 'está apartada' in response.text
+    assert sql("SELECT COUNT(*) AS n FROM variants WHERE product_id = 'p1'")[0]['n'] == 4
+    pay()
+    assert owner.post('/panel/prendas/p1/eliminar').status_code == 303
+
+
+def test_deleting_a_product_keeps_the_order(owner, customer, order, clock):
+    clock(minutes=16)
     assert owner.post('/panel/prendas/p1/eliminar').status_code == 303
     page = customer.get(f"/pedido/{order['reference']}").text
     assert 'Silueta de lana' in page and 'Camisa estructura' in page

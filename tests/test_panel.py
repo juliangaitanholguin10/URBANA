@@ -80,7 +80,7 @@ def test_editing_a_piece(owner, sql):
 
 def test_invalid_piece_saves_nothing(app, owner, sql):
     before = sql('SELECT COUNT(*) AS n FROM products')[0]['n']
-    for bad in ({'name': ' '}, {'price': '0'}, {'price': '12.5'}, {'price': 'x'}, {'tallas_nuevas': 'talla demasiado larga'},
+    for bad in ({'name': ' '}, {'price': '0'}, {'price': '12.5'}, {'price': '329.000'}, {'price': '1e3'}, {'price': 'x'}, {'tallas_nuevas': 'talla demasiado larga'},
                 {'size_guide_id': 'nada'}, {'fotos': file(b'<script>')}, {'fotos': [file(photo()), file(b'falsa')]}):
         response = post(owner, '/panel/prendas/nueva', {**PIECE, 'fotos': file(photo()), **bad})
         assert response.status_code == 400, bad
@@ -109,7 +109,7 @@ def test_count_from_an_old_tab_is_refused(owner, sql, count):
 
 def test_invalid_counts_change_nothing(owner, sql):
     size = sql("SELECT id FROM variants WHERE product_id = 'p1' AND size = 'M'")[0]['id']
-    for name, value in ((size, '-1'), (size, '1.5'), (size, 'x'), ('nada', '3')):
+    for name, value in ((size, '-1'), (size, '1.5'), (size, '1.000'), (size, 'x'), ('nada', '3')):
         assert owner.post('/panel/unidades', data={'talla': [name], f'stock-{name}': value, f'antes-{name}': '4' if name == size else ''}).status_code == 409
     assert sql('SELECT stock FROM variants WHERE id = %s', (size,))[0]['stock'] == 4
 
@@ -205,12 +205,13 @@ def test_bad_photos(app, owner, monkeypatch):
     assert list(app.config['UPLOAD_DIR'].glob('*')) == []
 
 
-def test_deleting_keeps_orders_and_photos(app, owner, customer, sql):
+def test_deleting_keeps_orders_and_photos(app, owner, customer, sql, clock):
     piece = new_piece(owner, sql)
     assert sizes(sql, piece['id']) == [('Única', None)]
     sql('UPDATE variants SET stock = 2 WHERE product_id = %s', (piece['id'],))
     customer.post('/api/cart', json={'productId': piece['id'], 'size': 'Única'})
     customer.post('/api/orders', json={'name': 'Ana', 'phone': '3000000000', 'address': 'Calle 1', 'city': 'Bogotá'})
+    clock(minutes=16)
     assert owner.post(f"/panel/prendas/{piece['id']}/eliminar").status_code == 303
     assert 'Camisa Ñandú' in customer.get('/cuenta').text
     assert customer.get(piece['image']).status_code == 200

@@ -1,7 +1,7 @@
 {% extends 'panel/base.html' %}
 {% block nombre %}Pedidos{% endblock %}
 {% set motivos = {
-  'FALTANTE': 'Está pagado, pero no había unidades suficientes. Escríbele al cliente para cambiar la prenda o devolverle el dinero.',
+  'FALTANTE': 'Está pagado, pero no había unidades suficientes. Las que había ya se descontaron. Escríbele al cliente para cambiar lo que falta o devolverle el dinero. Si no despachas lo demás y devuelves todo con una transferencia, súmalo otra vez en Unidades.',
   'DUPLICADO': 'Este pedido recibió más de un pago aprobado. Devuelve este.',
   'REEMPLAZADO': 'Se pagó después de que el cliente hizo otro pedido. Pregúntale si quiere los dos antes de despachar.',
   'MONTO': 'El monto pagado no coincide con el pedido. No lo despaches sin revisarlo en Wompi.'} %}
@@ -12,7 +12,7 @@
   <li>
     <div class="encabezado"><strong>{{ pedido.total|pesos }}</strong><span>{{ 'Confirmando el pago' if pedido.paying else pedido.status|estado_pedido }}{{ ', pago simulado' if pedido.simulated }}</span></div>
     <p class="detalle">{{ pedido.reference }}</p>
-    <ul>{% for item in pedido['items'] %}<li>{{ item.qty }} × {{ item.name }}, talla {{ item.size }}</li>{% endfor %}</ul>
+    <ul>{% for item in pedido['items'] %}<li>{{ item.qty }} × {{ item.name }}, talla {{ item.size }}{% if item.missing %} <strong>({{ 'falta 1' if item.missing == 1 else 'faltan %d'|format(item.missing) }})</strong>{% endif %}</li>{% endfor %}</ul>
     {% if pedido.shipping is not none %}<p class="detalle">Envío: {{ pedido.shipping|pesos if pedido.shipping else 'gratis' }}</p>{% endif %}
     <p>{{ pedido.customer.name }}, {{ pedido.customer.phone }}, {{ pedido.customer.email }}<br>{{ pedido.customer.address }}, {{ pedido.customer.city }}</p>
     {% for pago in pedido.payments if pago.payment_method != 'SIMULADO' or pago.issue %}

@@ -42,8 +42,13 @@ def campo(name, limit):
     return text(request.form.get(name), limit)
 
 
+def digitos(raw, minimum=0, maximum=4_000_000_000):
+    """Entero escrito solo con dígitos, o None. El navegador envía "329.000" tal cual y leído como decimal serían 329."""
+    return whole_number(raw, minimum, maximum) if raw.isascii() and raw.isdigit() else None
+
+
 def entero(name, minimum, message, maximum=4_000_000_000):
-    value = whole_number(campo(name, 20), minimum, maximum)
+    value = digitos(campo(name, 20), minimum, maximum)
     if value is None:
         raise ApiError(message)
     return value
@@ -132,9 +137,9 @@ def guardar_conteo(variant_id):
     raw, before = campo(f'stock-{variant_id}', 12), campo(f'antes-{variant_id}', 12)
     if raw == before:
         return
-    stock, previous = whole_number(raw), whole_number(before)
+    stock, previous = digitos(raw), digitos(before)
     if (raw and stock is None) or (before and previous is None):
-        raise ApiError('Las unidades deben ser un número igual o mayor que cero.')
+        raise ApiError('Escribe las unidades solo con números, sin puntos ni decimales. Por ejemplo, 1000.')
     inventario.contar(variant_id, stock, previous)
 
 
@@ -167,7 +172,7 @@ def prenda(product_id=None):
 def guardar_prenda(row):
     data = {'name': campo('name', 80), 'category': campo('category', 40) or 'Prendas', 'description': campo('description', 1000),
             'shipping': campo('shipping', 400), 'care': campo('care', 600), 'published': 1 if request.form.get('published') else 0,
-            'price': entero('price', 1, 'Escribe el precio en pesos, sin puntos ni decimales.'),
+            'price': entero('price', 1, 'Escribe el precio en pesos, solo con números y sin puntos. Por ejemplo, 329000.'),
             'size_guide_id': campo('size_guide_id', 36) or None}
     if not data['name']:
         raise ApiError('Escribe el nombre de la prenda.')
@@ -470,8 +475,15 @@ def eliminar(kind, item_id):
     if kind not in BORRABLES:
         abort(404)
     table, path = BORRABLES[kind]
-    # Los archivos de las fotos se conservan: los pedidos ya hechos las siguen mostrando.
-    run(f'DELETE FROM {table} WHERE id = %s', (item_id,))
+    with transaction():
+        if kind == 'prendas':
+            # Con las tallas bloqueadas nadie puede apartarlas mientras se comprueba y se borra.
+            tallas = [size['id'] for size in fetch_all('SELECT id FROM variants WHERE product_id = %s', (item_id,))]
+            inventario.bloquear(tallas)
+            if any(inventario.apartadas(size) for size in tallas):
+                raise ApiError('Esta prenda está apartada en un pedido por pagar. Inténtalo más tarde.', 409)
+        # Los archivos de las fotos se conservan: los pedidos ya hechos las siguen mostrando.
+        run(f'DELETE FROM {table} WHERE id = %s', (item_id,))
     return guardado(path)
 
 

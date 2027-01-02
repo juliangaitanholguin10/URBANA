@@ -40,7 +40,8 @@ def order_json(order, items, payments, owner=False):
         'createdAt': f"{order['created_at']:%Y-%m-%dT%H:%M:%SZ}",
         'reservedUntil': f"{order['reserved_until']:%Y-%m-%dT%H:%M:%SZ}" if order['inventory'] == 'RESERVADO' else None,
         'items': [{'name': i['name'], 'image': i['image'], 'size': i['size'], 'qty': i['qty'],
-                   'price': i['unit_price'], 'subtotal': i['unit_price'] * i['qty']} for i in items],
+                   'price': i['unit_price'], 'subtotal': i['unit_price'] * i['qty'],
+                   'missing': i['qty'] - i['taken'] if order['inventory'] == 'FALTANTE' else 0} for i in items],
     }
     if owner:
         data.update(inventory=order['inventory'], payments=payments, customer={
@@ -286,7 +287,7 @@ def save_payment(order_id, payment):
                 issue = pagar(order, payment_id)
         elif status == 'VOIDED' and paid_by in (None, payment_id):
             inventory = 'LIBERADO'
-            if order['inventory'] == 'DESCONTADO':
+            if order['inventory'] in ('DESCONTADO', 'FALTANTE'):
                 inventario.devolver(order_id)
                 inventory = 'DEVUELTO'
             # Sin pago previo, solo se cierra un pedido que seguía abierto.
@@ -313,7 +314,7 @@ def save_payment(order_id, payment):
 
 
 def pagar(order, payment_id):
-    """Marca el pedido como pagado y descuenta sus unidades. Devuelve el problema que el dueño deba resolver, si hay."""
+    """Marca el pedido como pagado y descuenta las unidades que haya. Devuelve el problema que el dueño deba resolver, si hay."""
     enough = inventario.confirmar(order['id'])
     run("UPDATE orders SET status='PAGADO', inventory=%s, reserved_ip=NULL, paid_transaction_id=%s WHERE id=%s",
         ('DESCONTADO' if enough else 'FALTANTE', payment_id, order['id']))
