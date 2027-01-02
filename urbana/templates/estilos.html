@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% import 'componentes.html' as ui %}
+{% block titulo %}Sistema visual | URBANA{% endblock %}
+{% block contenido %}
+<div class="pagina">
+  <h1>Sistema visual</h1>
+  <p class="lectura">Muestra de trabajo con las prendas de la base. No existe en producción.</p>
+
+  <section>
+    <h2>Lista de prendas</h2>
+    <div class="lista">{% for prenda in prendas %}{{ ui.tarjeta(prenda) }}{% endfor %}</div>
+  </section>
+
+  {% if prendas %}
+  <section>
+    <h2>Elegir talla</h2>
+    <form class="columna" onsubmit="return false">
+      {{ ui.selector_tallas(prendas[0]) }}
+      {{ ui.selector_tallas({'id': 'muestra', 'variants': [
+        {'id': 'a', 'size': '28', 'stock': 9, 'counted': true}, {'id': 'b', 'size': '30', 'stock': 1, 'counted': true},
+        {'id': 'c', 'size': '32', 'stock': 0, 'counted': true}, {'id': 'd', 'size': '34', 'stock': 0, 'counted': false}]}) }}
+      <button class="boton ancho">Agregar al carrito</button>
+    </form>
+  </section>
+  {% endif %}
+
+  <section>
+    <h2>Letra</h2>
+    <p class="titular">Baggy, oversized, street</p>
+    <h1>Título de página</h1>
+    <h2>Título de sección</h2>
+    <p class="lectura">Texto de lectura en Archivo. Las medidas, los precios y las fechas usan cifras del mismo ancho: $329.000, 15:00.</p>
+    <p class="detalle">Texto secundario</p>
+  </section>
+
+  <section>
+    <h2>Botones</h2>
+    <p class="fila"><button class="boton">Agregar al carrito</button> <button class="boton claro">Ver medidas</button> <button class="boton" disabled>Agotada</button> <button class="enlace">Quitar</button></p>
+  </section>
+
+  <section>
+    <h2>Campos y avisos</h2>
+    <form class="columna" onsubmit="return false">
+      <label class="campo">Correo<input type="email" autocomplete="email"></label>
+      <label class="campo">Celular<input type="tel" aria-invalid="true" aria-describedby="error-celular" value="300"><span class="error" id="error-celular">Escribe un celular de 10 dígitos.</span></label>
+      <p class="aviso">Tu pedido queda apartado 15 minutos.</p>
+      <p class="aviso atencion">Camisa estructura, talla XL: queda 1.</p>
+      <p class="aviso fallo">Camisa estructura, talla M: agotada.</p>
+    </form>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block titulo %}{% block nombre %}Panel{% endblock %} | Panel URBANA{% endblock %}
+{% block cabeza %}<meta name="robots" content="noindex"><link rel="stylesheet" href="/css/panel.css">{% endblock %}
+{% block contenido %}
+<div class="pagina panel">
+  <nav class="panel-menu" aria-label="Panel">
+    {% for ruta, nombre in [('/panel', 'Prendas'), ('/panel/unidades', 'Unidades'), ('/panel/colecciones', 'Colecciones y drops'), ('/panel/looks', 'Looks'), ('/panel/medidas', 'Medidas'), ('/panel/envio', 'Envío'), ('/panel/politicas', 'Políticas'), ('/panel/pedidos', 'Pedidos'), ('/panel/reclamos', 'Reclamos'), ('/panel/correos', 'Correos'), ('/cuenta', 'Tu cuenta')] %}
+    <a href="{{ ruta }}" {{ 'aria-current=page' if request.path == ruta }}>{{ nombre }}</a>
+    {% endfor %}
+  </nav>
+  {% if request.args.get('guardado') %}<p class="aviso listo" role="status">Cambios guardados.</p>{% endif %}
+  {% if error is defined and error %}<p class="aviso fallo" role="alert">{{ error }}{% if request.files %} Si elegiste fotos, vuelve a elegirlas.{% endif %}</p>{% endif %}
+  {% block panel %}{% endblock %}
+</div>
+{% endblock %}

@@ -1,0 +1,44 @@
+{% extends 'panel/base.html' %}
+{% import 'panel/partes.html' as partes %}
+{% block nombre %}{{ row.name or 'Agregar prenda' }}{% endblock %}
+{% block panel %}
+<div class="encabezado"><h1>{{ row.name or 'Agregar prenda' }}</h1>{% if row.id and row.published %}<a href="/prenda/{{ row.slug }}">Ver en la tienda</a>{% endif %}</div>
+<form class="formulario" method="post" enctype="multipart/form-data">
+  <label class="campo">Nombre<input name="name" value="{{ datos.name or '' }}" maxlength="80" required></label>
+  <label class="campo">Precio en pesos<input name="price" type="number" min="1" inputmode="numeric" value="{{ datos.price or '' }}" required></label>
+  <label class="campo">Categoría<input name="category" value="{{ datos.category or '' }}" maxlength="40" list="categorias" placeholder="Prendas"></label>
+  <datalist id="categorias">{% for categoria in categorias %}<option value="{{ categoria }}">{% endfor %}</datalist>
+  <label class="campo">Descripción<textarea name="description" rows="4" maxlength="1000">{{ datos.description or '' }}</textarea></label>
+  <label class="campo">Cuidado<textarea name="care" rows="2" maxlength="600">{{ datos.care or '' }}</textarea></label>
+  <label class="campo">Envío<textarea name="shipping" rows="2" maxlength="400">{{ datos.shipping or '' }}</textarea></label>
+
+  <fieldset>
+    <legend>Fotos</legend>
+    {% if fotos %}
+    <p class="detalle">La primera es la principal. Cambia el número para ordenarlas.</p>
+    <ul class="fotos">{% for url in fotos %}<li><img src="{{ url }}" srcset="{{ url|srcset }}" sizes="10rem" alt="Foto {{ loop.index }}"><input class="corto" type="number" min="1" max="99" name="foto-orden-{{ loop.index0 }}" value="{{ loop.index }}" aria-label="Orden de la foto {{ loop.index }}"><label class="casilla"><input type="checkbox" name="foto-quitar-{{ loop.index0 }}" value="{{ url }}">Quitar</label></li>{% endfor %}</ul>
+    {% endif %}
+    <label class="campo">Agregar fotos<input type="file" name="fotos" accept="image/jpeg,image/png,image/webp" multiple><span class="detalle">JPG, PNG o WebP de máximo 3 MB, hasta {{ FOTOS_POR_ENVIO }} a la vez. Se muestran en formato vertical 4:5.</span></label>
+  </fieldset>
+
+  <fieldset>
+    <legend>Tallas y unidades</legend>
+    {% if prenda %}
+    <ul class="tallas-panel">{% for talla in prenda.variants %}<li>
+      <label class="campo">{{ talla.size }}<input type="hidden" name="antes-{{ talla.id }}" value="{{ talla.count if talla.count is not none }}"><input type="number" min="0" inputmode="numeric" name="stock-{{ talla.id }}" value="{{ talla.count if talla.count is not none }}" placeholder="Por contar"></label>
+      <label class="casilla"><input type="checkbox" name="quitar-{{ talla.id }}" value="1">Quitar</label></li>{% endfor %}</ul>
+    {% endif %}
+    <label class="campo">Agregar tallas<input name="tallas_nuevas" value="{{ datos.tallas_nuevas or '' }}" maxlength="200" placeholder="S, M, L"><span class="detalle">Sepáralas con comas.{% if not row.id %} Si la prenda no tiene tallas, déjalo vacío. Después de guardar escribes las unidades.{% endif %}</span></label>
+    <label class="campo">Guía de medidas<select name="size_guide_id"><option value="">Sin guía</option>{% for guia in guias %}<option value="{{ guia.id }}" {{ 'selected' if guia.id == datos.size_guide_id }}>{{ guia.name }}</option>{% endfor %}</select></label>
+  </fieldset>
+
+  <fieldset>
+    <legend>Colecciones y drops</legend>
+    {% for coleccion in colecciones %}<label class="casilla"><input type="checkbox" name="coleccion" value="{{ coleccion.id }}" {{ 'checked' if coleccion.id in marcadas }}>{{ coleccion.name }}{{ ' (drop)' if coleccion.opens_at }}</label>{% endfor %}
+    <p class="detalle">Una prenda en un drop próximo no se vende hasta que abra, aunque el drop no esté publicado.</p>
+  </fieldset>
+  {{ partes.publicar(datos, 'esta prenda') }}
+  <div class="guardar"><button class="boton">Guardar prenda</button></div>
+</form>
+{% if row.id %}{{ partes.eliminar('/panel/prendas/' ~ row.id, 'prenda', 'Sale de la tienda con sus reseñas y su conteo. Los pedidos ya hechos se conservan.') }}{% endif %}
+{% endblock %}

@@ -1,5 +1,6 @@
 import re
 from contextlib import contextmanager
+from functools import wraps
 
 import pymysql
 from flask import current_app, g
@@ -7,6 +8,7 @@ from flask import current_app, g
 from .config import ROOT
 
 MIGRATIONS = ROOT / 'migrations'
+DEADLOCK, LOCK_TIMEOUT, DUPLICATE_COLUMN = 1213, 1205, 1060
 
 
 def connect(config):
@@ -47,6 +49,8 @@ def fetch_one(sql, params=()):
 @contextmanager
 def transaction():
     db = get_db()
+    # Cada lectura ve lo último confirmado: tras bloquear una talla, la suma de reservas está al día.
+    run('SET TRANSACTION ISOLATION LEVEL READ COMMITTED')
     db.begin()
     try:
         yield
@@ -54,6 +58,19 @@ def transaction():
     except BaseException:
         db.rollback()
         raise
+
+
+def retry_deadlock(view):
+    """Repite hasta dos veces una operación que MySQL deshizo por un bloqueo cruzado."""
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        for last in (False, False, True):
+            try:
+                return view(*args, **kwargs)
+            except pymysql.err.OperationalError as error:
+                if error.args[0] != DEADLOCK or last:
+                    raise
+    return wrapped
 
 
 @contextmanager
@@ -67,6 +84,17 @@ def exclusive(connection):
             yield
         finally:
             cursor.execute("SELECT RELEASE_LOCK('urbana_preparar')")
+
+
+@contextmanager
+def en_fila(name):
+    """Una solicitud a la vez para el mismo nombre, también entre procesos. MySQL admite nombres de hasta 64 caracteres."""
+    if not fetch_one('SELECT GET_LOCK(%s, 10) AS ok', (name,))['ok']:
+        raise pymysql.err.OperationalError(LOCK_TIMEOUT, 'Otra solicitud de la misma conexión no terminó a tiempo.')
+    try:
+        yield
+    finally:
+        run('SELECT RELEASE_LOCK(%s)', (name,))
 
 
 def migrate(connection):
@@ -83,7 +111,12 @@ def migrate(connection):
                 continue
             sql = re.sub(r'^\s*--.*$', '', path.read_text(encoding='utf-8'), flags=re.M)
             for statement in filter(None, (part.strip() for part in sql.split(';'))):
-                cursor.execute(statement)
+                try:
+                    cursor.execute(statement)
+                except pymysql.err.OperationalError as error:
+                    # Un ALTER se aplica entero o nada: si la columna existe, solo faltó anotar el archivo.
+                    if error.args[0] != DUPLICATE_COLUMN:
+                        raise
             cursor.execute('INSERT INTO schema_migrations (name) VALUES (%s)', (path.name,))
             applied.append(path.name)
     return applied

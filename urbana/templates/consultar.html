@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block titulo %}Consultar una solicitud | URBANA{% endblock %}
+{% block cabeza %}<meta name="robots" content="noindex">{% endblock %}
+{% block contenido %}
+<div class="pagina">
+  <form class="columna" method="post">
+    <h1>Consultar una solicitud</h1>
+    {% if error %}<p class="aviso fallo" role="alert">{{ error }}</p>{% endif %}
+    <label class="campo">Número de radicado<input name="radicado" maxlength="20" value="{{ radicado }}" autocapitalize="characters" autocomplete="off" required></label>
+    <label class="campo">Correo con el que la enviaste<input name="correo" type="email" autocomplete="email" maxlength="254" value="{{ correo }}" required></label>
+    <button class="boton">Consultar</button>
+    <p><a href="/reclamos">Enviar una solicitud nueva</a></p>
+  </form>
+</div>
+{% endblock %}

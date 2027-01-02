@@ -1,0 +1,15 @@
+{% extends 'panel/base.html' %}
+{% block nombre %}Políticas{% endblock %}
+{% block panel %}
+<h1>Políticas</h1>
+<p class="lectura">Son borradores para empezar, no asesoría legal. Pide a un asesor que los revise antes de publicarlos.</p>
+<ul class="filas simples">
+  {% for politica in politicas %}
+  <li><a href="/panel/politicas/{{ politica.slug }}">
+    <strong>{{ politica.name }}</strong>
+    <span class="detalle">{% if politica.published_at %}Publicada{% elif politica.faltan %}Borrador, {{ politica.faltan }} por completar{% else %}Borrador{% endif %}</span>
+  </a></li>
+  {% endfor %}
+</ul>
+<p><a href="/panel/autorizaciones">Ver qué autorizó un cliente</a></p>
+{% endblock %}

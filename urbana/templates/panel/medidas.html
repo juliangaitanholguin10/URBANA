@@ -1,0 +1,7 @@
+{% extends 'panel/base.html' %}
+{% block nombre %}Medidas{% endblock %}
+{% block panel %}
+<div class="encabezado"><h1>Guías de medidas</h1><a class="boton" href="/panel/medidas/nueva">Crear guía</a></div>
+{% if guias %}<ul class="filas simples">{% for guia in guias %}<li><a href="/panel/medidas/{{ guia.id }}"><strong>{{ guia.name }}</strong><span class="detalle">{{ guia.total }} {{ 'prenda la usa' if guia.total == 1 else 'prendas la usan' }}</span></a></li>{% endfor %}</ul>
+{% else %}<p class="lectura">Crea una guía con las medidas reales de la prenda y luego elígela en cada prenda que la use.</p>{% endif %}
+{% endblock %}

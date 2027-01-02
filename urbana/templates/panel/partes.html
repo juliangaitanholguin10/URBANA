@@ -1,0 +1,36 @@
+{% macro eliminar(ruta, que, consecuencia) %}
+<details class="eliminar">
+  <summary class="enlace">Eliminar {{ que }}</summary>
+  <form method="post" action="{{ ruta }}/eliminar"><p>{{ consecuencia }} No se puede deshacer.</p><button class="boton peligro">Eliminar {{ que }}</button></form>
+</details>
+{% endmacro %}
+
+{% macro prendas(todas, posiciones) %}
+<fieldset class="elegir">
+  <legend>Prendas</legend>
+  <p class="detalle">Marca las que incluye. El número define el orden.</p>
+  {% if not todas %}<p>Primero <a href="/panel/prendas/nueva">agrega una prenda</a>.</p>{% endif %}
+  <ul>
+    {% for prenda in todas %}
+    <li>
+      <label class="casilla"><input type="checkbox" name="prenda" value="{{ prenda.id }}" {{ 'checked' if prenda.id in posiciones }}>{% if prenda.image %}<img src="{{ prenda.image }}" srcset="{{ prenda.image|srcset }}" sizes="3rem" alt="" loading="lazy">{% endif %}<span>{{ prenda.name }}{% if not prenda.published %} <span class="detalle">(sin publicar)</span>{% endif %}</span></label>
+      <input class="corto" type="number" min="0" max="9999" name="orden-{{ prenda.id }}" value="{{ posiciones.get(prenda.id, '') }}" aria-label="Orden de {{ prenda.name }}">
+    </li>
+    {% endfor %}
+  </ul>
+</fieldset>
+{% endmacro %}
+
+{% macro publicar(datos, que) %}
+<label class="casilla"><input type="checkbox" name="published" value="1" {{ 'checked' if datos.published }}>Publicar {{ que }} en la tienda</label>
+{% endmacro %}
+
+{% macro foto_unica(row, obligatoria=false) %}
+<div class="campo">
+  <label for="foto">Foto{{ '' if obligatoria else ' (opcional)' }}</label>
+  {% if row.image %}<img class="previa" src="{{ row.image }}" srcset="{{ row.image|srcset }}" sizes="10rem" alt="Foto actual">{% endif %}
+  <input id="foto" type="file" name="foto" accept="image/jpeg,image/png,image/webp">
+  <span class="detalle">JPG, PNG o WebP de máximo 3 MB.{% if not obligatoria and not row.image %} Sin foto se usa la de la primera prenda.{% endif %}</span>
+</div>
+{% if row.image and not obligatoria %}<label class="casilla"><input type="checkbox" name="quitar_foto" value="1">Quitar la foto actual</label>{% endif %}
+{% endmacro %}

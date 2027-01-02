@@ -1,0 +1,2 @@
+{% set version = version_de_datos() %}
+{% if version %}<label class="casilla"><input type="checkbox" name="privacy" value="{{ version }}" required><span>{{ frase }}, según la <a href="/politicas/datos" target="_blank">política de datos personales</a>.</span></label>{% endif %}

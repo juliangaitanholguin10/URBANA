@@ -1,0 +1,11 @@
+{% extends 'panel/base.html' %}
+{% block nombre %}Colecciones y drops{% endblock %}
+{% block panel %}
+<div class="encabezado"><h1>Colecciones y drops</h1><a class="boton" href="/panel/colecciones/nueva">Crear colección o drop</a></div>
+<ul class="filas simples">
+  {% for coleccion in colecciones %}
+  <li><a href="/panel/colecciones/{{ coleccion.id }}"><span><strong>{{ coleccion.name }}</strong><span class="detalle">{% if coleccion.opens_at %}Drop, {{ 'abre' if coleccion.opens_at > ahora else 'abrió' }} el {{ coleccion.opens_at|fecha }}{% else %}Colección{% endif %}</span></span>
+  <span>{{ coleccion.total }} {{ 'prenda' if coleccion.total == 1 else 'prendas' }}</span><span class="detalle">{{ 'Publicada' if coleccion.published else 'Sin publicar' }}</span></a></li>
+  {% endfor %}
+</ul>
+{% endblock %}

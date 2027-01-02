@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% import 'componentes.html' as ui %}
+{% block titulo %}URBANA | Ropa baggy, oversized y street en Bogotá{% endblock %}
+{% block cabeza %}<meta name="description" content="Baggy, oversized, street, luxe y tenis. Tienda de ropa en Bogotá.">{% endblock %}
+{% block contenido %}
+{% set imagen = principal.foto if principal else (nuevas[0].image if nuevas else '') %}
+<section class="apertura{{ '' if imagen else ' sin-foto' }}">
+  <div class="apertura-texto">
+    <h1 class="titular">{{ principal.name if principal else 'URBANA' }}</h1>
+    {% set frase = principal.description if principal else 'Baggy, oversized, street, luxe y tenis.' %}
+    {% if frase %}<p>{{ frase }}</p>{% endif %}
+    {% if principal and principal.estado == 'proximo' %}<p>Sale a la venta el {{ principal.opens_at|fecha }}. {{ ui.cuenta_regresiva(principal.opens_at, ahora) }}</p>{% endif %}
+    <a class="boton" href="{{ ('/drop/' if principal.opens_at else '/coleccion/') ~ principal.slug if principal else '/prendas' }}">{{ 'Ver prendas' if not principal else 'Ver drop' if principal.opens_at else 'Ver colección' }}</a>
+  </div>
+  {% if imagen %}<div class="apertura-foto">{{ ui.foto(imagen, '', '(min-width: 860px) 58vw, 100vw', principal=true) }}</div>{% endif %}
+</section>
+<div class="pagina">
+  {% if colecciones|selectattr('total')|list %}
+  <section>
+    <h2>Colecciones</h2>
+    {{ ui.colecciones(colecciones|selectattr('total')|list) }}
+  </section>
+  {% endif %}
+  <section>
+    <div class="encabezado"><h2>Nuevo</h2><a href="/prendas">Ver todas las prendas</a></div>
+    {% if nuevas %}<div class="lista">{% for prenda in nuevas %}{{ ui.tarjeta(prenda) }}{% endfor %}</div>
+    {% else %}<p>Pronto habrá prendas aquí.</p>{% endif %}
+  </section>
+  {% if look %}
+  <section class="look-portada">
+    <a href="/look/{{ look.slug }}">{{ ui.foto(look.image, look.image_alt, '(min-width: 760px) 50vw, 100vw') }}</a>
+    <div><h2>{{ look.title }}</h2><a class="boton" href="/look/{{ look.slug }}">Ver look</a><a href="/lookbook">Ver lookbook</a></div>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

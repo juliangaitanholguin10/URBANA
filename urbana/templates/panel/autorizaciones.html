@@ -1,0 +1,19 @@
+{% extends 'panel/base.html' %}
+{% block nombre %}Autorizaciones{% endblock %}
+{% block panel %}
+<h1>Autorizaciones de datos</h1>
+<p class="lectura">Busca qué autorizó un cliente. Antes de entregarle la prueba, confirma que quien la pide es el dueño del correo.</p>
+<form class="formulario" method="post">
+  <label class="campo">Correo del cliente<input type="email" name="correo" maxlength="254" value="{{ correo }}" required></label>
+  <button class="boton">Buscar</button>
+</form>
+{% if encontradas %}
+<ul class="filas simples autorizaciones">
+  {% for fila in encontradas %}
+  <li><strong>{{ fila.created_at|fecha }}, {{ 'pedido ' ~ fila.reference if fila.reference else 'solicitud ' ~ fila.radicado if fila.radicado else 'al crear la cuenta' }}</strong>
+    <p>“{{ fila.statement }}”</p>
+    <a href="/panel/autorizaciones/{{ fila.text_id }}">Ver la política que aceptó</a></li>
+  {% endfor %}
+</ul>
+{% elif correo %}<p>No hay autorizaciones con ese correo.</p>{% endif %}
+{% endblock %}

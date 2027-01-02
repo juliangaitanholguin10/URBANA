@@ -1,0 +1,22 @@
+{% extends 'panel/base.html' %}
+{% block nombre %}Unidades{% endblock %}
+{% block panel %}
+<h1>Unidades</h1>
+<p class="lectura">Escribe cuántas unidades tienes de cada talla. Una talla vacía está por contar y no se vende.</p>
+{% if errores %}<p class="aviso fallo" role="alert">Algunas tallas no se guardaron. Revisa las marcadas; las demás ya quedaron guardadas.</p>{% endif %}
+<form method="post">
+  {% for prenda in prendas %}
+  <fieldset class="conteo">
+    <legend>{{ prenda.name }}</legend>
+    {% for talla in prenda.variants %}
+    <label class="campo">{{ talla.size }}
+      <input type="hidden" name="talla" value="{{ talla.id }}"><input type="hidden" name="antes-{{ talla.id }}" value="{{ talla.count if talla.count is not none }}">
+      <input type="number" min="0" inputmode="numeric" name="stock-{{ talla.id }}" value="{{ talla.count if talla.count is not none }}" placeholder="Por contar" {{ 'aria-invalid=true' if talla.id in errores }}>
+      {% if talla.id in errores %}<span class="error">{{ errores[talla.id] }}</span>{% endif %}
+    </label>
+    {% endfor %}
+  </fieldset>
+  {% endfor %}
+  <div class="guardar"><button class="boton">Guardar unidades</button></div>
+</form>
+{% endblock %}

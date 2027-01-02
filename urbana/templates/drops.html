@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% import 'componentes.html' as ui %}
+{% block titulo %}Drops | URBANA{% endblock %}
+{% block contenido %}
+<div class="pagina">
+  <h1>Drops</h1>
+  {% for estado, nombre in [('abierto', 'A la venta'), ('proximo', 'Próximos'), ('anterior', 'Anteriores')] if drops[estado] %}
+  <section>
+    <h2>{{ nombre }}</h2>
+    <ul class="colecciones">
+      {% for drop in drops[estado] %}
+      <li><a href="/drop/{{ drop.slug }}">
+        <span class="foto">{% if drop.foto %}{{ ui.foto(drop.foto, '', '(min-width: 760px) 33vw, 50vw') }}{% endif %}</span>
+        <strong>{{ drop.name }}</strong>
+        <span class="detalle">{% if estado == 'proximo' %}Sale el {{ drop.opens_at|fecha }}{% elif estado == 'abierto' and drop.closes_at %}Cierra el {{ drop.closes_at|fecha }}{% elif estado == 'abierto' %}A la venta{% else %}Salió el {{ drop.opens_at|fecha }}{% endif %}</span>
+      </a></li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% else %}
+  <p>Todavía no hay drops anunciados.</p><p><a class="boton" href="/prendas">Ver todas las prendas</a></p>
+  {% endfor %}
+</div>
+{% endblock %}

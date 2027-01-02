@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% import 'componentes.html' as ui %}
+{% block titulo %}{{ titulo }}{{ ', página %d'|format(pagina) if pagina > 1 }} | URBANA{% endblock %}
+{% block cabeza %}
+{% if coleccion and coleccion.description %}<meta name="description" content="{{ coleccion.description }}">{% endif %}
+<meta property="og:title" content="{{ titulo }} | URBANA">
+{% if coleccion and coleccion.foto %}<meta property="og:image" content="{{ coleccion.foto if coleccion.foto.startswith('http') else request.host_url.rstrip('/') ~ coleccion.foto }}">{% endif %}
+{% if q is defined %}<meta name="robots" content="noindex">{% endif %}
+{% endblock %}
+{% block contenido %}
+<div class="pagina">
+  {% if q is defined %}{{ ui.buscador(q) }}{% endif %}
+  <h1>{{ titulo }}</h1>
+  {% if coleccion and coleccion.description %}<p class="lectura">{{ coleccion.description }}</p>{% endif %}
+
+  {% if coleccion and coleccion.opens_at %}
+  <p class="aviso aviso-drop">{% if coleccion.estado == 'proximo' %}Sale a la venta el {{ coleccion.opens_at|fecha }}. {{ ui.cuenta_regresiva(coleccion.opens_at, ahora) }}
+    {%- elif coleccion.estado == 'abierto' %}Ya está a la venta. Máximo {{ maximo }} unidades de cada prenda por pedido.{% if coleccion.closes_at %} Cierra el {{ coleccion.closes_at|fecha }}.{% endif %}
+    {%- else %}Este drop terminó. Lo que queda sigue a la venta.{% endif %}</p>
+  {% endif %}
+
+  {% if total or filtrado %}
+  <form class="filtros" method="get" action="{{ request.path }}" data-filtros>
+    {% if q is defined %}<input type="hidden" name="q" value="{{ q }}">{% endif %}
+    <label class="campo">Talla<select name="talla"><option value="">Todas</option>{% for talla in tallas %}<option {{ 'selected' if talla == filtros.talla }}>{{ talla }}</option>{% endfor %}</select></label>
+    <label class="campo">Categoría<select name="categoria"><option value="">Todas</option>{% for categoria in categorias %}<option {{ 'selected' if categoria == filtros.categoria }}>{{ categoria }}</option>{% endfor %}</select></label>
+    <label class="campo">Orden<select name="orden">
+      <option value="">{{ 'Del drop' if coleccion and coleccion.opens_at else 'De la colección' if coleccion else 'Más nuevas' }}</option>
+      {% if coleccion %}<option value="nuevo" {{ 'selected' if filtros.orden == 'nuevo' }}>Más nuevas</option>{% endif %}
+      <option value="menor" {{ 'selected' if filtros.orden == 'menor' }}>Menor precio</option>
+      <option value="mayor" {{ 'selected' if filtros.orden == 'mayor' }}>Mayor precio</option>
+    </select></label>
+    <label class="casilla"><input type="checkbox" name="disponible" value="1" {{ 'checked' if filtros.disponible }}>Solo disponibles</label>
+    <button class="boton claro">Aplicar</button>
+  </form>
+  {% endif %}
+
+  <section class="resultados">
+    <p class="detalle">{{ total }} {{ 'prenda' if total == 1 else 'prendas' }}</p>
+    {% if prendas %}
+    <h2 class="oculto">Prendas</h2>
+    <div class="lista">{% for prenda in prendas %}{{ ui.tarjeta(prenda) }}{% endfor %}</div>
+    {% elif filtrado %}
+    <p>Ninguna prenda coincide con estos filtros.</p>
+    <p><a class="boton" href="{{ enlace(talla='', categoria='', disponible='') }}">Quitar filtros</a></p>
+    {% elif q is defined %}
+    <p>No encontramos prendas para “{{ q }}”. Prueba con otra palabra.</p>
+    <p><a class="boton" href="/prendas">Ver todas las prendas</a></p>
+    {% else %}
+    <p>Pronto habrá prendas aquí.</p>
+    {% if coleccion %}<p><a class="boton" href="/prendas">Ver todas las prendas</a></p>{% endif %}
+    {% endif %}
+    {% if paginas > 1 %}
+    <nav class="paginas" aria-label="Páginas">
+      {% if pagina > 1 %}<a class="boton claro" rel="prev" href="{{ enlace(pagina=pagina - 1 if pagina > 2 else '') }}">Anterior</a>{% endif %}
+      <span>Página {{ pagina }} de {{ paginas }}</span>
+      {% if pagina < paginas %}<a class="boton claro" rel="next" href="{{ enlace(pagina=pagina + 1) }}">Siguiente</a>{% endif %}
+    </nav>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

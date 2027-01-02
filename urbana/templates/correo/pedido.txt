@@ -1,0 +1,31 @@
+{{ 'Recibimos tu pago' if falta else 'Confirmamos tu compra' }}, pedido {{ pedido.reference }}
+Hola, {{ pedido.ship_name }}:
+
+{% if falta %}Recibimos tu pago, pero una de tus prendas se agotó antes de confirmarlo. Te contactaremos para que elijas entre otra prenda, una nueva fecha o la devolución del dinero.{% else %}Recibimos tu pago y ya tenemos tu pedido.{% endif %}
+
+
+Pedido: {{ pedido.reference }}
+Fecha: {{ pedido.created_at|fecha }}
+
+{% for prenda in prendas %}
+- {{ prenda.qty }} x {{ prenda.name }}, talla {{ prenda.size }}: {{ (prenda.unit_price * prenda.qty)|pesos }}
+{% endfor %}
+
+{% if pedido.shipping_in_cents is not none %}
+Envío: {{ (pedido.shipping_in_cents // 100)|pesos if pedido.shipping_in_cents else 'gratis' }}
+{% endif %}
+Total pagado: {{ (pedido.amount_in_cents // 100)|pesos }}
+Medio de pago: {{ medio }}
+{% if plazo and not falta %}
+Plazo de entrega: {{ plazo }}, desde que se confirmó tu pago.
+{% endif %}
+
+{% if pedido.user_id %}
+Ver tu pedido: {{ tienda }}/pedido/{{ pedido.reference }}
+{% endif %}
+{% if cambios %}
+Cambios, retracto y garantía: {{ tienda }}/politicas/cambios
+{% endif %}
+Preguntas o reclamos: {{ tienda }}/reclamos?pedido={{ pedido.reference }}
+
+URBANA

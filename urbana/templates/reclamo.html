@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block titulo %}Solicitud {{ reclamo.reference }} | URBANA{% endblock %}
+{% block cabeza %}<meta name="robots" content="noindex">{% endblock %}
+{% block contenido %}
+<div class="pagina">
+  <div class="columna">
+    <h1>Solicitud {{ reclamo.reference }}</h1>
+    <p>Recibida el {{ reclamo.created_at|fecha }}.<br><strong>Estado: {{ estados[reclamo.status] }}</strong></p>
+    <p class="aviso">Guarda el número de radicado. {{ 'Te avisaremos por correo cuando respondamos. También puedes consultar' if config.SMTP_HOST else 'No enviamos correos: consulta' }} la respuesta aquí o en <a href="/reclamos/consultar">Consultar una solicitud</a>, con tu correo.</p>
+    {% if request.view_args.clave %}<button class="boton claro" type="button" data-copiar="{{ request.base_url }}">Copiar enlace</button>{% endif %}
+    <h2>Respuestas</h2>
+    {% for respuesta in respuestas %}
+    <div><p><strong>{{ estados[respuesta.status] }}</strong>, {{ respuesta.created_at|fecha }}</p><p class="texto-libre">{{ respuesta.note }}</p></div>
+    {% else %}<p>Todavía no hay respuestas.</p>{% endfor %}
+    <h2>Lo que escribiste</h2>
+    <p class="detalle">{{ tipos[reclamo.kind] }}{% if reclamo.order_reference %}<br>Pedido {{ reclamo.order_reference }}{% endif %}</p>
+    <p class="texto-libre">{{ reclamo.message }}</p>
+  </div>
+</div>
+{% endblock %}

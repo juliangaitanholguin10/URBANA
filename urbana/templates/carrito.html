@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% block titulo %}Carrito | URBANA{% endblock %}
+{% block cabeza %}<meta name="robots" content="noindex">{% endblock %}
+{% block contenido %}
+<div class="pagina carrito-pagina" data-al-dia>
+  <h1>Carrito</h1>
+  <noscript><p class="aviso atencion">Activa JavaScript para cambiar cantidades y tallas.</p></noscript>
+  <p class="carrito-aviso" data-aviso role="status"></p>
+  <div data-carrito tabindex="-1">{% include 'carrito_contenido.html' %}</div>
+</div>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% set titulo = {404: 'No encontramos esta página', 503: 'Volvemos pronto'}.get(status, 'No se pudo completar') %}
+{% block titulo %}{{ titulo }} | URBANA{% endblock %}
+{% block contenido %}
+<section class="mensaje">
+  <h1>{{ titulo }}</h1>
+  {% if status == 404 %}
+  <p>Puede que el enlace esté incompleto o que la prenda ya no esté publicada.</p>
+  <a class="boton" href="/">Ir a la portada</a>
+  {% else %}
+  <p>{{ message }}</p>
+  <a class="boton" href="{{ request.path if request.method == 'GET' else '/' }}">{{ 'Intentar de nuevo' if request.method == 'GET' else 'Ir a la portada' }}</a>
+  {% endif %}
+</section>
+{% endblock %}

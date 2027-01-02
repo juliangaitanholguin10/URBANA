@@ -13,6 +13,7 @@ from dotenv import load_dotenv  # noqa: E402
 
 from urbana.config import ROOT, load_config  # noqa: E402
 from urbana.db import connect, migrate  # noqa: E402
+from urbana.seed import backfill  # noqa: E402
 
 TABLES = {
     'users': ('id', 'name', 'email', 'salt', 'password_hash', 'role'),
@@ -47,6 +48,7 @@ def import_sqlite(path, connection):
             connection.rollback()
             raise
     source.close()
+    backfill(connection)
     return copied
 
 

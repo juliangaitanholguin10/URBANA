@@ -1,0 +1,17 @@
+{% extends 'panel/base.html' %}
+{% import 'panel/partes.html' as partes %}
+{% block nombre %}{{ row.title or 'Crear look' }}{% endblock %}
+{% block panel %}
+<div class="encabezado"><h1>{{ row.title or 'Crear look' }}</h1>{% if row.published %}<a href="/look/{{ row.slug }}">Ver en la tienda</a>{% endif %}</div>
+<form class="formulario" method="post" enctype="multipart/form-data">
+  <label class="campo">Título<input name="title" value="{{ datos.title or '' }}" maxlength="80" required></label>
+  {{ partes.foto_unica(row, obligatoria=true) }}
+  <label class="campo">Descripción de la foto<input name="image_alt" value="{{ datos.image_alt or '' }}" maxlength="200" required><span class="detalle">La oyen quienes usan lector de pantalla. Di qué se ve y qué lleva puesto.</span></label>
+  <label class="campo">Colección o drop<select name="collection_id"><option value="">Ninguna</option>{% for coleccion in colecciones %}<option value="{{ coleccion.id }}" {{ 'selected' if coleccion.id == datos.collection_id }}>{{ coleccion.name }}</option>{% endfor %}</select></label>
+  <label class="campo">Orden<input class="corto" type="number" min="0" max="999" name="position" value="{{ datos.position or 0 }}" required></label>
+  {{ partes.prendas(prendas, posiciones) }}
+  {{ partes.publicar(datos, 'el look') }}
+  <div class="guardar"><button class="boton">Guardar look</button></div>
+</form>
+{% if row.id %}{{ partes.eliminar('/panel/looks/' ~ row.id, 'look', 'Sus prendas siguen en la tienda.') }}{% endif %}
+{% endblock %}

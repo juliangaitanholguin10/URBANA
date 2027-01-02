@@ -1,0 +1,24 @@
+{% extends 'panel/base.html' %}
+{% block nombre %}{{ reclamo.reference }}{% endblock %}
+{% block panel %}
+<h1>{{ tipos[reclamo.kind] }}</h1>
+<p>{{ reclamo.reference }}, {{ estados[reclamo.status]|lower }}<br>Recibido el {{ reclamo.created_at|fecha }}</p>
+<p>{{ reclamo.name }}<br><a href="mailto:{{ reclamo.email }}?subject={{ ('Solicitud ' ~ reclamo.reference)|urlencode }}">{{ reclamo.email }}</a></p>
+{% if reclamo.order_reference %}
+<p>Pedido {{ reclamo.order_reference }}</p>
+{% if not pedido %}<p class="aviso atencion">No existe un pedido con esa referencia.</p>
+{% elif pedido.email|lower != reclamo.email %}<p class="aviso atencion">El pedido existe, pero se hizo con otro correo. Confirma quién escribe antes de darle datos del pedido.</p>{% endif %}
+{% endif %}
+<p class="texto-libre lectura">{{ reclamo.message }}</p>
+{% if respuestas %}<h2>Respuestas</h2>
+{% for respuesta in respuestas %}<div><p><strong>{{ estados[respuesta.status] }}</strong>, {{ respuesta.created_at|fecha }}</p><p class="texto-libre lectura">{{ respuesta.note }}</p></div>{% endfor %}{% endif %}
+<form class="formulario" method="post">
+  <h2>Responder</h2>
+  <label class="campo">Respuesta para el cliente<textarea name="respuesta" rows="6" maxlength="3000" required>
+{{ datos.respuesta or '' }}</textarea><span class="detalle">{{ 'Se la enviamos por correo y también la ve al consultar su radicado.' if config.SMTP_HOST else 'El cliente la ve al consultar su radicado. No le llega un aviso: escríbele también a su correo.' }}</span></label>
+  <label class="campo">Cómo queda<select name="estado" required>
+    {% for valor in ('EN_REVISION', 'RESUELTO') %}<option value="{{ valor }}" {{ 'selected' if datos.estado == valor }}>{{ estados[valor] }}</option>{% endfor %}
+  </select></label>
+  <button class="boton">Guardar respuesta</button>
+</form>
+{% endblock %}

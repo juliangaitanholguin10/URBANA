@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="es-CO">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{% block titulo %}URBANA{% endblock %}</title>
+  <meta name="theme-color" content="#ffffff">
+  <link rel="icon" href="/assets/emblema.webp" type="image/webp">
+  <link rel="preload" href="/assets/fuentes/archivo.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/tienda.css">
+  <style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>
+  <script src="/js/menu.js" type="module"></script>
+  <script src="/js/tienda.js" type="module"></script>
+  <script src="/js/carrito.js" type="module"></script>
+  {% block cabeza %}{% endblock %}
+</head>
+<body>
+  <a class="saltar" href="#contenido">Ir al contenido</a>
+  {% set menu = [] if sin_base else colecciones_del_menu()|selectattr('total')|list %}
+  {% set hay = {} if sin_base else secciones_del_menu() %}
+  {% set en_carrito = 0 if sin_base else unidades_en_carrito() %}
+  {% set persona = none if sin_base else usuario() %}
+  <header class="cabecera">
+    <a class="marca" href="/"><img src="/assets/emblema.webp" alt="" width="120" height="138">URBANA</a>
+    <nav class="menu-ancho" aria-label="Principal">
+      <a href="/prendas">Nuevo</a>
+      {% if menu %}
+      <details class="desplegable">
+        <summary>Colecciones</summary>
+        <ul>
+          {% for coleccion in menu %}
+          <li><a href="/coleccion/{{ coleccion.slug }}">{% if coleccion.foto %}<img src="{{ coleccion.foto }}" srcset="{{ coleccion.foto|srcset }}" sizes="12rem" alt="" loading="lazy">{% endif %}{{ coleccion.name }}</a></li>
+          {% endfor %}
+          <li><a href="/colecciones">Ver todas</a></li>
+        </ul>
+      </details>
+      {% else %}
+      <a href="/colecciones">Colecciones</a>
+      {% endif %}
+      {% if hay.drops %}<a href="/drops">Drops</a>{% endif %}
+      {% if hay.looks %}<a href="/lookbook">Lookbook</a>{% endif %}
+    </nav>
+    <div class="acciones">
+      <a class="icono" href="/buscar" aria-label="Buscar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg></a>
+      <a class="icono carrito" href="/carrito" data-abrir-carrito aria-label="Carrito{% if en_carrito %}, {{ en_carrito }} {{ 'unidad' if en_carrito == 1 else 'unidades' }}{% endif %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l1 13H4L5 8Z"/><path d="M8.5 10V7a3.5 3.5 0 0 1 7 0v3"/></svg><span class="cuenta" data-cuenta {{ 'hidden' if not en_carrito }}>{{ en_carrito }}</span></a>
+      <a class="icono solo-ancho" href="{{ '/panel' if persona and persona.role == 'organizer' else '/cuenta' }}" aria-label="{{ 'Panel' if persona and persona.role == 'organizer' else 'Tu cuenta' }}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.8"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/></svg></a>
+      <button class="icono solo-movil" type="button" data-abrir-menu aria-haspopup="dialog" aria-label="Menú"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div>
+  </header>
+
+  <dialog class="menu-movil" id="menu" aria-label="Menú">
+    <div class="menu-barra">
+      <span class="marca">URBANA</span>
+      <button class="icono" type="button" data-cerrar-menu aria-label="Cerrar menú"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
+    </div>
+    <nav aria-label="Menú">
+      {% for coleccion in menu %}
+      <a href="/coleccion/{{ coleccion.slug }}">{{ coleccion.name }}</a>
+      {% endfor %}
+      <a href="/colecciones">{{ 'Todas las colecciones' if menu else 'Colecciones' }}</a>
+      <a href="/prendas">Nuevo</a>
+      {% if hay.drops %}<a href="/drops">Drops</a>{% endif %}
+      {% if hay.looks %}<a href="/lookbook">Lookbook</a>{% endif %}
+      {% if persona and persona.role == 'organizer' %}<a class="secundario" href="/panel">Panel</a>{% else %}<a class="secundario" href="/cuenta">Tu cuenta</a>{% endif %}
+    </nav>
+  </dialog>
+
+  <dialog class="panel-carrito" id="panel-carrito" aria-labelledby="titulo-carrito">
+    <div class="menu-barra"><h2 id="titulo-carrito">Carrito</h2><button class="icono" type="button" data-cerrar-carrito aria-label="Cerrar carrito"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg></button></div>
+    <p class="carrito-aviso" data-aviso role="status"></p>
+    <div data-carrito tabindex="-1"></div>
+  </dialog>
+
+  <main id="contenido" tabindex="-1">{% block contenido %}{% endblock %}</main>
+
+  <div class="anuncio" id="anuncio" role="status"></div>
+
+  <footer class="pie">
+    <a class="marca" href="/"><img src="/assets/emblema.webp" alt="" width="120" height="138" loading="lazy">URBANA</a>
+    <nav aria-label="Tienda">
+      <a href="/prendas">Todas las prendas</a>
+      <a href="/colecciones">Colecciones</a>
+      {% if hay.drops %}<a href="/drops">Drops</a>{% endif %}
+      {% if hay.looks %}<a href="/lookbook">Lookbook</a>{% endif %}
+    </nav>
+    <nav aria-label="Tu compra">
+      <a href="/cuenta">Tu cuenta</a>
+      <a href="/carrito">Carrito</a>
+      <a href="/reclamos">Peticiones y reclamos</a>
+      {% if whatsapp %}<a href="{{ whatsapp }}">Escríbenos por WhatsApp</a>{% endif %}
+    </nav>
+    {% set politicas = [] if sin_base else politicas_publicas() %}
+    {% if politicas %}
+    <nav aria-label="Políticas">
+      {% for slug, nombre in politicas %}<a href="/politicas/{{ slug }}">{{ nombre }}</a>{% endfor %}
+      <a href="https://www.sic.gov.co">Superintendencia de Industria y Comercio</a>
+    </nav>
+    {% endif %}
+  </footer>
+</body>
+</html>

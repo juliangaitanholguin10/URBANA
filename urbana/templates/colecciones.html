@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% import 'componentes.html' as ui %}
+{% block titulo %}Colecciones | URBANA{% endblock %}
+{% block contenido %}
+<div class="pagina">
+  <h1>Colecciones</h1>
+  <section>
+    {% if colecciones %}{{ ui.colecciones(colecciones) }}
+    {% else %}<p>Pronto habrá colecciones aquí.</p><p><a class="boton" href="/prendas">Ver todas las prendas</a></p>{% endif %}
+  </section>
+</div>
+{% endblock %}

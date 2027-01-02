@@ -1,0 +1,15 @@
+{% extends 'panel/base.html' %}
+{% block nombre %}{{ politica.name }}{% endblock %}
+{% block panel %}
+<h1>{{ politica.name }}</h1>
+{% if politica.published_at %}<p>Publicada el {{ politica.published_at|fecha }}. <a href="/politicas/{{ politica.slug }}">Ver página</a></p>
+{% else %}<p class="aviso atencion">Es un borrador: los clientes no lo ven. {% if politica.faltan %}Faltan {{ politica.faltan }} datos marcados con [COMPLETAR].{% endif %} <a href="/politicas/{{ politica.slug }}">Ver borrador guardado</a></p>{% endif %}
+<form class="formulario" method="post">
+  <label class="campo">Texto<textarea name="body" rows="28" maxlength="15000" required>
+{{ texto }}</textarea><span class="detalle">Empieza un título con “## ” y cada punto de una lista con “- ”. Deja una línea vacía entre párrafos.</span></label>
+  <div class="guardar">
+    <button class="boton" name="publicar" value="1">Publicar</button>
+    <button class="boton claro">{{ 'Ocultar y guardar borrador' if politica.published_at else 'Guardar borrador' }}</button>
+  </div>
+</form>
+{% endblock %}

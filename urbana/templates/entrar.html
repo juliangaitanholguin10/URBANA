@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% set titulo = 'Crear cuenta' if crear else 'Iniciar sesión' %}
+{% block titulo %}{{ titulo }} | URBANA{% endblock %}
+{% block contenido %}
+<div class="pagina">
+  <form class="columna" data-api="{{ '/api/auth/register' if crear else '/api/auth/login' }}" data-listo="{{ volver }}">
+    <h1>{{ titulo }}</h1>
+    {% if crear %}<label class="campo">Nombre<input name="name" autocomplete="name" maxlength="80" required></label>{% endif %}
+    <label class="campo">Correo<input name="email" type="email" autocomplete="email" maxlength="254" required></label>
+    <label class="campo">Contraseña<input name="password" type="password" autocomplete="{{ 'new-password' if crear else 'current-password' }}" {{ 'minlength=8 aria-describedby=clave' if crear }} required>{% if crear %}<span class="detalle" id="clave">Mínimo 8 caracteres.</span>{% endif %}</label>
+    {% if crear %}{% with frase = frases_de_datos.cuenta %}{% include 'autorizacion.html' %}{% endwith %}{% endif %}
+    <p class="error" role="alert" hidden></p>
+    <button class="boton">{{ titulo }}</button>
+    <p>{% if crear %}<a href="/entrar?volver={{ volver|urlencode }}">Ya tengo cuenta</a>{% else %}<a href="/crear-cuenta?volver={{ volver|urlencode }}">Crear cuenta</a>{% endif %}</p>
+    <noscript><p class="aviso atencion">Activa JavaScript para iniciar sesión.</p></noscript>
+  </form>
+</div>
+{% endblock %}
